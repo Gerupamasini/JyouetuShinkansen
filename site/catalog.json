@@ -1,0 +1,803 @@
+{
+  "title": "上越新幹線シミュレーター",
+  "environment": "models/shared/hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr",
+  "models": [
+    {
+      "id": "e4",
+      "name": "E4 系新幹線「Max」",
+      "subtitle": "JR 東日本・8 両編成と、2 本つないだ 16 両編成",
+      "kind": "新幹線",
+      "description": "オール 2 階建て新幹線の 8 両編成（全長 201.4 m、座席 817 席）と、2 本を連結した 16 両編成（402.1 m、1,634 席）。先頭部のカバーが左右に開き、連結器が前へ出ます。16 両編成では、離れた 2 編成が近づいて連結するまでを動かせます。前照灯（外側が電球色、内側が白）と赤い LED の尾灯は、走る向きに合わせて切り替えられ、つないだ 16 両の中間では消えます。先頭形状は、14 枚の写真からカメラの位置と曲面を同時に解いて求めました（輪郭のずれは写真の上で 1〜3 画素）。前照灯と前面窓の輪郭も、同じ計算で写真に合わせています。屋根のすべり止め塗装は俯瞰写真、中間車の窓・扉・屋根上機器は各車を真横から写した写真で測りました。2 階自由席の 3+3 列は、一体の背もたれ・リクライニングしない座席・通路側だけのひじ掛けを車内写真に合わせました。ほかにグリーン席、2 階の 2+3 列、1 階席、平屋席、運転台つき。室内の寸法、カバーが開く途中の道筋と動く速さ、台車とパンタグラフの細部は推定です。",
+      "variants": [
+        {
+          "key": "toki",
+          "name": "朱鷺色の帯（2014〜2021 年）",
+          "note": "実車・P1 編成"
+        },
+        {
+          "key": "yamabuki",
+          "name": "山吹色の帯（登場時〜2014 年）",
+          "note": "実車・P18 編成"
+        },
+        {
+          "key": "toki_16",
+          "name": "16 両編成・朱鷺色",
+          "note": "P1 + P17 編成を連結",
+          "layout": "16"
+        },
+        {
+          "key": "yamabuki_16",
+          "name": "16 両編成・山吹色",
+          "note": "P18 + P17 編成を連結",
+          "layout": "16"
+        }
+      ],
+      "actions": [
+        {
+          "clip": "Couplers",
+          "open": "連結器を出す",
+          "close": "連結器をしまう",
+          "view": "連結器"
+        }
+      ],
+      "lights": [
+        {
+          "variant": "Forward",
+          "name": "新潟方へ走る"
+        },
+        {
+          "variant": "Reverse",
+          "name": "東京方へ走る"
+        },
+        {
+          "variant": "Off",
+          "name": "消灯",
+          "off": true
+        }
+      ],
+      "views": [
+        {
+          "name": "斜め前",
+          "orbit": "60deg 81deg 25m",
+          "target": "94m 1.9m 0m",
+          "fov": "36deg"
+        },
+        {
+          "name": "先頭部",
+          "orbit": "50deg 78deg 9.5m",
+          "target": "97.25m 1.75m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "連結器",
+          "orbit": "56deg 74deg 5.6m",
+          "target": "99.95m 0.75m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "正面",
+          "orbit": "90deg 84deg 24m",
+          "target": "96m 2.2m 0m",
+          "fov": "20deg"
+        },
+        {
+          "name": "1 号車の側",
+          "orbit": "-60deg 81deg 25m",
+          "target": "-94m 1.9m 0m",
+          "fov": "36deg"
+        },
+        {
+          "name": "編成全体",
+          "orbit": "0deg 84deg 215m",
+          "target": "0m 2m 0m",
+          "fov": "50deg"
+        },
+        {
+          "name": "8 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "87.85m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "7 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "62.5m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "6 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "37.5m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "5 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "12.5m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "4 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "-12.5m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "3 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "-37.5m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "2 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "-62.5m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "1 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "-87.85m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "灯（8 号車）",
+          "orbit": "72deg 78deg 3.2m",
+          "target": "97.65m 2.1m -1.15m",
+          "fov": "38deg"
+        },
+        {
+          "name": "灯（1 号車）",
+          "orbit": "-72deg 78deg 3.2m",
+          "target": "-97.65m 2.1m 1.15m",
+          "fov": "38deg"
+        },
+        {
+          "name": "屋根（先頭車）",
+          "orbit": "52deg 48deg 17m",
+          "target": "90.5m 3.4m 0m",
+          "fov": "40deg"
+        },
+        {
+          "name": "屋根（車端）",
+          "orbit": "30deg 42deg 8.5m",
+          "target": "50.0m 4.0m 0m",
+          "fov": "40deg"
+        },
+        {
+          "name": "パンタグラフ",
+          "orbit": "-35deg 60deg 8.5m",
+          "target": "-23.70m 4.1m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "車両の間",
+          "orbit": "0deg 86deg 8m",
+          "target": "25.00m 2.4m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "排障器",
+          "orbit": "62deg 97deg 5.5m",
+          "target": "99.45m 0.75m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "7 号車 グリーン席",
+          "orbit": "-90deg 83deg 3m",
+          "target": "60.15m 3.35m 0m",
+          "fov": "75deg",
+          "interior": true
+        },
+        {
+          "name": "5 号車 2 階席",
+          "orbit": "-90deg 83deg 3m",
+          "target": "10.15m 3.35m 0m",
+          "fov": "75deg",
+          "interior": true
+        },
+        {
+          "name": "2 号車 2 階席（3+3 列）",
+          "orbit": "-90deg 83deg 3m",
+          "target": "-64.85m 3.35m 0m",
+          "fov": "75deg",
+          "interior": true
+        },
+        {
+          "name": "5 号車 1 階席",
+          "orbit": "-90deg 86deg 3m",
+          "target": "10.15m 1.44m 0.24m",
+          "fov": "60deg",
+          "interior": true
+        },
+        {
+          "name": "2 号車 平屋席",
+          "orbit": "-90deg 80deg 2m",
+          "target": "-72.20m 2.2m 0m",
+          "fov": "75deg",
+          "interior": true
+        },
+        {
+          "name": "運転台",
+          "orbit": "-90deg 76deg 2m",
+          "target": "96.15m 2.62m 0m",
+          "fov": "75deg",
+          "interior": true
+        }
+      ],
+      "layouts": {
+        "16": {
+          "actions": [
+            {
+              "clip": "Couple",
+              "open": "連結する",
+              "close": "切り離す",
+              "rest": 1,
+              "view": "連結の動き",
+              "lights": {
+                "open": "Join",
+                "close": "Split"
+              }
+            },
+            {
+              "clip": "Couplers",
+              "open": "両端の連結器を出す",
+              "close": "両端の連結器をしまう",
+              "view": "新潟方の連結器"
+            }
+          ],
+          "views": [
+            {
+              "name": "連結部",
+              "orbit": "28deg 76deg 12m",
+              "target": "0m 1.0m 0m",
+              "fov": "38deg"
+            },
+            {
+              "name": "連結部（横）",
+              "orbit": "0deg 87deg 15m",
+              "target": "0m 1.2m 0m",
+              "fov": "38deg"
+            },
+            {
+              "name": "連結器",
+              "orbit": "24deg 66deg 4m",
+              "target": "0m 0.95m 0m",
+              "fov": "38deg"
+            },
+            {
+              "name": "連結の動き",
+              "orbit": "24deg 80deg 34m",
+              "target": "5m 0m 0m",
+              "fov": "40deg"
+            },
+            {
+              "name": "編成全体",
+              "orbit": "0deg 84deg 430m",
+              "target": "0m 2m 0m",
+              "fov": "50deg"
+            },
+            {
+              "name": "16 号車（新潟方の先頭）",
+              "orbit": "60deg 81deg 25m",
+              "target": "194.35m 1.9m 0m",
+              "fov": "36deg"
+            },
+            {
+              "name": "1 号車（東京方の先頭）",
+              "orbit": "-60deg 81deg 25m",
+              "target": "-194.35m 1.9m 0m",
+              "fov": "36deg"
+            },
+            {
+              "name": "灯（16 号車）",
+              "orbit": "72deg 78deg 3.2m",
+              "target": "198.0m 2.1m -1.15m",
+              "fov": "38deg"
+            },
+            {
+              "name": "灯（1 号車）",
+              "orbit": "-72deg 78deg 3.2m",
+              "target": "-198.0m 2.1m 1.15m",
+              "fov": "38deg"
+            },
+            {
+              "name": "新潟方の連結器",
+              "orbit": "56deg 74deg 5.6m",
+              "target": "200.3m 0.75m 0m",
+              "fov": "38deg"
+            },
+            {
+              "name": "15 号車",
+              "orbit": "0deg 88deg 30m",
+              "target": "162.85m 2.3m 0m",
+              "fov": "45deg"
+            },
+            {
+              "name": "12 号車",
+              "orbit": "0deg 88deg 30m",
+              "target": "87.85m 2.3m 0m",
+              "fov": "45deg"
+            },
+            {
+              "name": "10 号車",
+              "orbit": "0deg 88deg 30m",
+              "target": "37.85m 2.3m 0m",
+              "fov": "45deg"
+            },
+            {
+              "name": "9 号車",
+              "orbit": "0deg 88deg 30m",
+              "target": "12.50m 2.3m 0m",
+              "fov": "45deg"
+            },
+            {
+              "name": "8 号車",
+              "orbit": "0deg 88deg 30m",
+              "target": "-12.50m 2.3m 0m",
+              "fov": "45deg"
+            },
+            {
+              "name": "7 号車",
+              "orbit": "0deg 88deg 30m",
+              "target": "-37.85m 2.3m 0m",
+              "fov": "45deg"
+            },
+            {
+              "name": "5 号車",
+              "orbit": "0deg 88deg 30m",
+              "target": "-87.85m 2.3m 0m",
+              "fov": "45deg"
+            },
+            {
+              "name": "2 号車",
+              "orbit": "0deg 88deg 30m",
+              "target": "-162.85m 2.3m 0m",
+              "fov": "45deg"
+            },
+            {
+              "name": "10 号車 2 階席（3+3 列）",
+              "orbit": "-90deg 83deg 3m",
+              "target": "35.50m 3.35m 0m",
+              "fov": "75deg",
+              "interior": true
+            },
+            {
+              "name": "13 号車 2 階席",
+              "orbit": "-90deg 83deg 3m",
+              "target": "110.50m 3.35m 0m",
+              "fov": "75deg",
+              "interior": true
+            },
+            {
+              "name": "7 号車 グリーン席",
+              "orbit": "-90deg 83deg 3m",
+              "target": "-40.20m 3.35m 0m",
+              "fov": "75deg",
+              "interior": true
+            },
+            {
+              "name": "16 号車 運転台",
+              "orbit": "-90deg 76deg 2m",
+              "target": "196.50m 2.62m 0m",
+              "fov": "75deg",
+              "interior": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ec115",
+      "name": "115 系電車 1000 番台「新潟色」",
+      "subtitle": "JR 東日本 新潟車両センター N 編成・3 両",
+      "kind": "電車",
+      "description": "新潟の普通列車で 2022 年まで走った 115 系の 3 両編成（クモハ 115＋モハ 114＋クハ 115、全長 60 m）。1 次・2 次・3 次の新潟色と「懐かしの新潟色」を、それぞれ実在した編成の車番と前面の装備（幌とジャンパホースの有無）で作り分けました。塗り分け・窓割り・前面の部品は写真から測り、境目はすべて形で切っているので、近づいてもぼやけません。セミクロスシートの客室、計器の並ぶ運転台、DT21B・TR62 台車、床下機器つき。床下の奥と室内の寸法は推定です。",
+      "exposure": 0.85,
+      "variants": [
+        {
+          "key": "niigata2",
+          "name": "2 次新潟色（緑の帯）",
+          "note": "実車・N35 編成"
+        },
+        {
+          "key": "niigata1",
+          "name": "1 次新潟色（青と赤）",
+          "note": "実車・N37 編成（復刻）"
+        },
+        {
+          "key": "niigata3",
+          "name": "3 次新潟色（青の濃淡）",
+          "note": "実車・N34 編成"
+        },
+        {
+          "key": "natsukashi",
+          "name": "懐かしの新潟色（黄と赤）",
+          "note": "実車・N40 編成"
+        }
+      ],
+      "views": [
+        {
+          "name": "斜め前",
+          "orbit": "62deg 81deg 15m",
+          "target": "25.6m 1.95m 0m",
+          "fov": "36deg"
+        },
+        {
+          "name": "前面",
+          "orbit": "68deg 82deg 6.2m",
+          "target": "29.2m 2.1m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "正面",
+          "orbit": "90deg 86deg 14m",
+          "target": "29m 2.15m 0m",
+          "fov": "20deg"
+        },
+        {
+          "name": "編成全体",
+          "orbit": "0deg 85deg 66m",
+          "target": "0m 2m 0m",
+          "fov": "50deg"
+        },
+        {
+          "name": "クモハ 115",
+          "orbit": "0deg 88deg 23m",
+          "target": "20m 2.1m 0m",
+          "fov": "46deg"
+        },
+        {
+          "name": "モハ 114",
+          "orbit": "0deg 88deg 23m",
+          "target": "0m 2.1m 0m",
+          "fov": "46deg"
+        },
+        {
+          "name": "クハ 115",
+          "orbit": "0deg 88deg 23m",
+          "target": "-20m 2.1m 0m",
+          "fov": "46deg"
+        },
+        {
+          "name": "最後尾",
+          "orbit": "-62deg 81deg 15m",
+          "target": "-25.6m 1.95m 0m",
+          "fov": "36deg"
+        },
+        {
+          "name": "屋根",
+          "orbit": "55deg 48deg 14m",
+          "target": "23.5m 3.4m 0m",
+          "fov": "40deg"
+        },
+        {
+          "name": "パンタグラフ",
+          "orbit": "-35deg 62deg 7.5m",
+          "target": "13m 4.1m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "連結器と前面の床下",
+          "orbit": "62deg 92deg 4.6m",
+          "target": "29.5m 1.0m 0.2m",
+          "fov": "38deg"
+        },
+        {
+          "name": "客用扉",
+          "orbit": "0deg 87deg 5.2m",
+          "target": "26.2m 2.25m 1.4m",
+          "fov": "40deg"
+        },
+        {
+          "name": "台車",
+          "orbit": "15deg 88deg 4.6m",
+          "target": "27m 0.75m 1m",
+          "fov": "40deg"
+        },
+        {
+          "name": "床下機器",
+          "orbit": "8deg 88deg 8m",
+          "target": "21.2m 0.85m 1.2m",
+          "fov": "46deg"
+        },
+        {
+          "name": "車両の間",
+          "orbit": "0deg 86deg 7m",
+          "target": "10m 2.1m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "客室",
+          "orbit": "90deg 84deg 3m",
+          "target": "2.05m 2.45m 0m",
+          "fov": "75deg",
+          "interior": true
+        },
+        {
+          "name": "ボックス席",
+          "orbit": "28deg 66deg 1.9m",
+          "target": "2.6m 2.05m -0.75m",
+          "fov": "70deg",
+          "interior": true
+        },
+        {
+          "name": "車端のロングシート",
+          "orbit": "90deg 82deg 3m",
+          "target": "12.6m 2.3m 0m",
+          "fov": "75deg",
+          "interior": true
+        },
+        {
+          "name": "運転台",
+          "orbit": "-83deg 73deg 1.75m",
+          "target": "29.6m 2.45m -0.84m",
+          "fov": "75deg",
+          "interior": true
+        }
+      ]
+    },
+    {
+      "id": "track",
+      "name": "線路",
+      "subtitle": "シミュレーター用の部品キット",
+      "kind": "線路設備",
+      "description": "シミュレーターで線路に沿って並べる部品。レール・締結装置・まくらぎ・道床を、軌間と構造ごとに作っています。",
+      "variants": [
+        {
+          "key": "narrow",
+          "name": "狭軌・バラスト",
+          "note": "1,067 mm・PC まくらぎ"
+        },
+        {
+          "key": "standard",
+          "name": "標準軌・バラスト",
+          "note": "1,435 mm・PC まくらぎ"
+        },
+        {
+          "key": "slab",
+          "name": "標準軌・スラブ",
+          "note": "1,435 mm・スラブ軌道"
+        },
+        {
+          "key": "turnout",
+          "name": "分岐器の部品",
+          "note": "合成まくらぎ・床板・転てつ機"
+        }
+      ],
+      "views": [
+        {
+          "name": "斜め上",
+          "orbit": "35deg 62deg auto"
+        },
+        {
+          "name": "低い位置",
+          "orbit": "80deg 84deg auto"
+        },
+        {
+          "name": "真上",
+          "orbit": "0deg 3deg auto"
+        }
+      ]
+    },
+    {
+      "id": "wayside",
+      "name": "沿線設備",
+      "subtitle": "シミュレーター用の部品キット",
+      "kind": "線路設備",
+      "description": "高架橋・架線柱・ホーム・トンネル・車止め。シミュレーターが地形と線形に合わせて組み合わせます。",
+      "variants": [
+        {
+          "key": "viaduct",
+          "name": "高架橋",
+          "note": "複線・10 m 間隔の橋脚"
+        },
+        {
+          "key": "catenary",
+          "name": "架線柱",
+          "note": "引き側・押し側"
+        },
+        {
+          "key": "station",
+          "name": "ホーム",
+          "note": "上屋・駅名標・ベンチ"
+        },
+        {
+          "key": "tunnel",
+          "name": "トンネル",
+          "note": "単線・複線、坑門"
+        },
+        {
+          "key": "misc",
+          "name": "車止め・標識",
+          "note": "第 1 種風の車止め"
+        }
+      ],
+      "views": [
+        {
+          "name": "斜め前",
+          "orbit": "40deg 72deg auto"
+        },
+        {
+          "name": "側面",
+          "orbit": "0deg 88deg auto"
+        },
+        {
+          "name": "正面",
+          "orbit": "90deg 85deg auto"
+        }
+      ]
+    },
+    {
+      "id": "building",
+      "name": "沿線の建物",
+      "subtitle": "シミュレーター用の部品キット",
+      "kind": "構造物・建物",
+      "description": "家・集合住宅・事務所ビル・工場の外壁と屋根。シミュレーターが、国土地理院の地図の建物 1 棟ずつの大きさに伸ばして並べます。",
+      "variants": [
+        {
+          "key": "town",
+          "name": "建物の部品",
+          "note": "手前が部品、奥が組み合わせた見本"
+        }
+      ],
+      "views": [
+        {
+          "name": "斜め前",
+          "orbit": "-35deg 70deg auto"
+        },
+        {
+          "name": "正面",
+          "orbit": "0deg 80deg auto"
+        },
+        {
+          "name": "真上",
+          "orbit": "0deg 5deg auto"
+        }
+      ]
+    },
+    {
+      "id": "tree",
+      "name": "樹木と草",
+      "subtitle": "シミュレーター用の部品キット",
+      "kind": "植生",
+      "description": "スクリプトで枝を伸ばし、葉の板を付けた樹木。遠くでは、同じ木を写した板に切り替えます。",
+      "variants": [
+        {
+          "key": "sugi",
+          "name": "スギ",
+          "note": "高さ約 18 m"
+        },
+        {
+          "key": "broadleaf",
+          "name": "広葉樹",
+          "note": "雑木"
+        },
+        {
+          "key": "grass",
+          "name": "草むら",
+          "note": "線路わき"
+        }
+      ],
+      "views": [
+        {
+          "name": "全体",
+          "orbit": "30deg 82deg auto"
+        },
+        {
+          "name": "見上げ",
+          "orbit": "30deg 100deg auto"
+        }
+      ]
+    },
+    {
+      "id": "joetsu",
+      "name": "上越新幹線 大宮〜新潟",
+      "subtitle": "駅・高架橋・街並み",
+      "kind": "構造物・建物",
+      "description": "シミュレーターの実在路線で使う、大宮から新潟までの 10 駅とガーラ湯沢駅、越後湯沢のまわりの高架橋・スノーシェルター・街並み。国土地理院の地図・標高・空中写真から組み立てました。越後湯沢・ガーラ湯沢・浦佐は、駅の写真からも寸法を測っています。ほかの 8 駅の高架橋は、シミュレーターが部品キットで並べます。",
+      "parts": true,
+      "variants": [
+        {
+          "key": "yuzawa",
+          "name": "越後湯沢駅",
+          "note": "新幹線ホームの上屋と西口"
+        },
+        {
+          "key": "yuzawa_east",
+          "name": "越後湯沢駅 東口",
+          "note": "駅舎・連絡通路・在来線ホーム"
+        },
+        {
+          "key": "gala",
+          "name": "ガーラ湯沢駅",
+          "note": "ホームとスキーセンター"
+        },
+        {
+          "key": "urasa",
+          "name": "浦佐駅",
+          "note": "上屋・跨線橋"
+        },
+        {
+          "key": "omiya",
+          "name": "大宮駅",
+          "note": "線路の上の屋上駐車場、3 面 6 線"
+        },
+        {
+          "key": "kumagaya",
+          "name": "熊谷駅",
+          "note": "上屋と駅ビル"
+        },
+        {
+          "key": "honjo",
+          "name": "本庄早稲田駅",
+          "note": "相対式ホームと北口の建屋"
+        },
+        {
+          "key": "takasaki",
+          "name": "高崎駅",
+          "note": "青い屋根の上屋"
+        },
+        {
+          "key": "jomo",
+          "name": "上毛高原駅",
+          "note": "全体をおおう白い上屋"
+        },
+        {
+          "key": "nagaoka",
+          "name": "長岡駅",
+          "note": "全体をおおう上屋"
+        },
+        {
+          "key": "tsubame",
+          "name": "燕三条駅",
+          "note": "白とベージュの 2 色の屋根"
+        },
+        {
+          "key": "niigata",
+          "name": "新潟駅",
+          "note": "新幹線の上屋と在来線の大屋根"
+        },
+        {
+          "key": "yz02",
+          "name": "越後湯沢駅の床版",
+          "note": "高架橋 438 m"
+        },
+        {
+          "key": "yz06",
+          "name": "本線の高架橋",
+          "note": "駅の北"
+        },
+        {
+          "key": "gl02",
+          "name": "ガーラ湯沢支線の高架橋",
+          "note": "本線の真下を通る 2 層の区間"
+        },
+        {
+          "key": "sha00",
+          "name": "スノーシェルター",
+          "note": "トンネルの間の明かり区間"
+        },
+        {
+          "key": "town_0_0",
+          "name": "越後湯沢の街並み",
+          "note": "600 m 四方"
+        }
+      ],
+      "views": [
+        {
+          "name": "全体",
+          "orbit": "-35deg 68deg auto"
+        },
+        {
+          "name": "側面",
+          "orbit": "0deg 84deg auto"
+        },
+        {
+          "name": "真上",
+          "orbit": "0deg 5deg auto"
+        }
+      ]
+    }
+  ]
+}

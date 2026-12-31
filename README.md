@@ -1,0 +1,113 @@
+# 上越新幹線シミュレーター
+
+上越新幹線の全線（大宮〜新潟、269.4 km）とガーラ湯沢支線、越後湯沢〜浦佐で並んで走る上越線を、ブラウザで運転できるシミュレーターです。
+[Gerupamasini/Train-](https://github.com/Gerupamasini/Train-) から、上越新幹線に関係するものだけを移しました。
+
+| | |
+| --- | --- |
+| ![全体マップ](models/joetsu/renders/sim_map.jpg) | ![大宮駅](models/joetsu/renders/sim_omiya.jpg) |
+| ![長岡駅](models/joetsu/renders/sim_nagaoka.jpg) | ![新潟駅](models/joetsu/renders/sim_niigata.jpg) |
+
+## 動かす
+
+Python 3 だけで動きます（three.js は CDN から読むので、ネットワーク接続が要ります）。
+
+```bash
+python3 tools/build_site.py --out _site
+```
+
+```bash
+python3 -m http.server -d _site 8000
+```
+
+http://localhost:8000/ を開きます。
+
+GitHub Pages で公開するときは、リポジトリの Settings → Pages → Source を「GitHub Actions」にします。既定ブランチへの push のたびに `.github/workflows/pages.yml` がテストと公開をします。
+
+テスト（Node.js 22）:
+
+```bash
+node --test tests/sim/*.test.mjs
+```
+
+## 列車
+
+| 形式 | 両数 | 塗装 | 走る線路 |
+| --- | --- | --- | --- |
+| E4 系「Max」 | 8・16 | 朱鷺色の帯、山吹色の帯 | 新幹線（はじめに 13 本） |
+| 115 系 1000 番台 | 3・6 | 1 次・2 次・3 次新潟色、懐かしの新潟色 | 上越線 越後湯沢〜浦佐（はじめに 1 本、普通） |
+
+- 運転画面の「乗る列車」で乗り換え、「塗装」「両数」で切り替えます。
+- 115 系の性能（質量・加減速度・出力など）は推定値です。値は `site/sim/js/vehicles.js` に **[公]**（公表値）と **[推]**（推定値）を分けて書いています。
+- 115 系の 6 両は、同じ 3 両編成を 2 本つないだものです。車番は 2 本とも同じです。
+
+## 操作
+
+| キー | 動作 |
+| --- | --- |
+| `W` / `S` | 力行側 / ブレーキ側へ 1 段 |
+| `X` / `Space` | 切 / 非常ブレーキ |
+| `T` | 自動運転の入・切 |
+| `D` / `R` / `H` | 戸 / 折り返し / 警笛 |
+| `Q` | 前方の分岐を切り替える |
+| `1`〜`5` | カメラ（運転台・追跡・沿線・客室・自由） |
+| `M` / `N` / `V` | 全体マップ / ミニマップ / 音 |
+| `B` | 運転と線路の編集を切り替える |
+
+## 容量
+
+リポジトリのファイルは約 481 MB、公開するサイトは約 459 MB です（GitHub Pages の上限は 1 GB。1 MB = 100 万バイト）。
+
+| 内容 | 場所 | 大きさ |
+| --- | --- | ---: |
+| E4 系（2 塗装 × 8・16 両、詳細版と軽量版） | `models/e4/game` | 175.2 MB |
+| 駅・高架橋・街並み（駅 53.4、街並み 30.7、高架橋など 30.7） | `models/joetsu/game` | 114.8 MB |
+| 115 系（4 塗装、詳細版と軽量版） | `models/ec115/game` | 86.1 MB |
+| 沿線の空中写真 | `site/sim/routes/joetsu/photo` | 43.4 MB |
+| 地形（標高・土地利用） | `site/sim/routes/joetsu/land` | 18.9 MB |
+| 線路・設備・建物・樹木の部品 | `models/{track,wayside,building,tree}/game` | 10.1 MB |
+| 空（HDRI） | `models/shared/hdri` | 5.5 MB |
+| 地図・建物の輪郭・線形など | `site/sim/routes/joetsu` のほか | 3.9 MB |
+| プログラムと地面の画像 | `site/sim/js`・`assets` | 1.2 MB |
+| Blender で作り直すための素材とスクリプト（サイトには載らない） | `models/*/textures`・`blender`・`tools` | 約 20 MB |
+
+E4 系と 115 系は、塗装・両数ごとに編成全体の形を別々のファイルに持つので大きくなっています。地形・写真・建物と詳細版の車両は、近くに来たものだけを順に読みます。
+
+## 構成
+
+| 場所 | 内容 |
+| --- | --- |
+| `site/sim/` | シミュレーター本体（`js/`）と路線データ（`routes/joetsu/`） |
+| `site/catalog.json` | 車両・部品の表示名と塗装名 |
+| `models/<id>/game/` | GLB。`<id>_<種類>.glb` が詳細版、`_lod1` が軽量版 |
+| `models/<id>/REFERENCES.md` | 資料・測り方・推定した値 |
+| `blender/<id>/` | GLB を作る Blender のスクリプト（`pip install bpy`、`python3 blender/<id>/export.py`） |
+| `tools/joetsu/` | 路線・地形・写真のデータを作るスクリプト（約 1.2 GB を取得します） |
+| `tests/sim/` | 走行計算と路線データのテスト |
+
+編集用の `.blend` は `.gitignore` に入れています。`export.py` で作り直せます。
+
+路線データを作り直すとき:
+
+```bash
+pip install numpy scipy pillow pyproj shapely rasterio mapbox-vector-tile
+```
+
+```bash
+python3 tools/joetsu/fetch.py && python3 tools/joetsu/route.py
+```
+
+```bash
+python3 tools/joetsu/land.py tone && python3 tools/joetsu/land.py photo && python3 tools/joetsu/land.py far && python3 tools/joetsu/land.py near && python3 tools/joetsu/land.py index
+```
+
+```bash
+python3 tools/joetsu/town.py && python3 tools/joetsu/city.py && python3 tools/joetsu/map.py
+```
+
+## 出典
+
+- 地形・写真: 国土地理院（基盤地図情報・地理院タイル）を加工
+- 線路・建物: © OpenStreetMap contributors (ODbL)
+- 土地利用: © ESA WorldCover 2021 (CC BY 4.0)
+- 空の HDRI と地面のテクスチャ: [Poly Haven](https://polyhaven.com/)（CC0）
