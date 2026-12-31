@@ -5,7 +5,7 @@ import { Cameras, MODES } from "./cameras.js";
 import { Editor, escape } from "./editor.js";
 import { Sound } from "./sound.js";
 import { KINDS, Network } from "./network.js";
-import { VEHICLES } from "./vehicles.js";
+import { VEHICLES, pairUnits } from "./vehicles.js";
 import { FIRST, ROUTES, openRoute } from "./routes.js";
 import { clamp } from "./curve.js";
 import { Atlas, Backdrop, MiniMap, callName } from "./map.js";
@@ -358,7 +358,7 @@ function hud() {
   const plan = mini.course.sync(world.net, t.route.locate(t.lead()).edge, mini.back.ground).ahead(t).stops.filter((q) => q.d > 100);
   const seen = far.stations.find((q) => !q.pass && (q.visit !== t.skip || q.d > 100)), planned = plan.find((q) => !q.pass);
   const st = seen && !(planned && planned.d < seen.d - 300) ? seen : planned && { st: planned, d: planned.d }, through = plan.find((q) => q.pass && (!st || q.d < st.d));
-  $("next").textContent = (st ? `${st.st.name}　${st.d < -0.5 ? `${dist(-st.d)} 行き過ぎ` : dist(st.d)}` : far.end ? `行き止まりまで ${dist(far.end.d)}` : "—") + (through ? `（${through.st.name}は通過）` : "");
+  $("next").textContent = (st ? `${st.st.name}　${st.d < -0.5 ? `${dist(-st.d)} 行き過ぎ` : dist(st.d)}` : far.end ? `行き止まりまで ${dist(far.end.d)}` : "—") + (through ? `（${through.name}は通過）` : "");
   $("ahead").textContent = slowdown ? `${slowdown.v} km/h　${dist(slowdown.d)} 先` : "なし";
   const b = nextTurnout();
   $("branch").textContent = b ? `${b.to.turnout ? "分岐側" : "直進側"}　${dist(b.d)}` : "—";
@@ -570,8 +570,13 @@ function setupPanels(catalog) {
     tr.model = e.target.value;
     fill();
   });
-  $("tr-variant").addEventListener("change", (e) => (tr.variant = e.target.value));
-  $("tr-units").addEventListener("change", (e) => (tr.units = Number(e.target.value)));
+  const pick = (d) => {
+    Object.assign(tr, pairUnits(VEHICLES[tr.model], { variant: tr.variant, units: tr.units, ...d }, d));
+    $("tr-variant").value = tr.variant;
+    $("tr-units").value = tr.units;
+  };
+  $("tr-variant").addEventListener("change", (e) => pick({ variant: e.target.value }));
+  $("tr-units").addEventListener("change", (e) => pick({ units: Number(e.target.value) }));
   tr.model = $("tr-model").value;
   fill();
   $("undo").addEventListener("click", () => editor.undo());

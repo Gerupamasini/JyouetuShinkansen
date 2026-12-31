@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Network } from "../../site/sim/js/network.js";
 import { Train } from "../../site/sim/js/train.js";
-import { VEHICLES } from "../../site/sim/js/vehicles.js";
+import { VEHICLES, pairUnits } from "../../site/sim/js/vehicles.js";
 
 const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) <= eps, `${msg || ""} ${a} != ${b} (±${eps})`);
 function straight(len, kind = "narrow", dy = 0) {
@@ -20,7 +20,7 @@ const put = (net, id, edge, s, units, dir = 1) => {
 };
 const run = (t, sec, dt = 0.05, others = []) => { for (let i = 0; i < sec / dt; i++) t.step(dt, others); };
 
-for (const [id, kind, accel] of [["ec115", "narrow", 2.0], ["e4", "slab", 1.65]]) {
+for (const [id, kind, accel] of [["ec115", "narrow", 2.0], ["e4", "slab", 1.65], ["e2", "slab", 1.6]]) {
   test(`${id}: 起動加速度と最高速度`, () => {
     const { net, e } = straight(60000, kind);
     e.limits = [{ s0: 0, s1: e.length, v: 999 }];
@@ -58,7 +58,7 @@ test("上り勾配では加速が鈍り、ブレーキなしの停車位置か�
 });
 
 test("自動運転は駅の停止位置に 50 cm 以内で止まり、発車する", () => {
-  for (const [id, kind, len] of [["ec115", "narrow", 60], ["e4", "slab", 220]]) {
+  for (const [id, kind, len] of [["ec115", "narrow", 60], ["e4", "slab", 220], ["e2", "slab", 270]]) {
     const { net, e } = straight(14000, kind);
     const st = net.addStation(e, 11000, { len });
     const t = put(net, id, e, 200);
@@ -104,6 +104,28 @@ test("E4 系 16 両: 車両の並びが GLB と合い、駅の停止位置に止
   for (let i = 0; i < 900 / 0.05 && !arrived; i++) { t.step(0.05); arrived = t.events.find((q) => q.type === "arrive"); }
   assert.ok(arrived, `着かない（${t.kmh} km/h）`);
   near(arrived.error, 0, 0.5);
+});
+
+test("E2 系: 車両の並びが GLB と合い、塗装と両数がそろって替わる", () => {
+  const def = VEHICLES.e2;
+  for (const [v, n] of [["n", 8], ["j", 10]]) for (const lod of ["", "_lod1"]) {
+    const buf = readFileSync(new URL(`../../models/e2/game/e2_${v}${lod}.glb`, import.meta.url));
+    const { nodes } = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString("utf8"));
+    const { cars, length } = def.consist(n);
+    assert.equal(cars.length, n);
+    near(length, n === 8 ? 201.4 : 251.4, 1e-6);
+    near(cars[0].c + 12.85, length / 2, 1e-6);
+    for (const q of cars) {
+      const k = nodes.find((x) => new RegExp(`^${q.node}_E\\d`).test(x.name));
+      assert.ok(k, `${v}${lod} に ${q.node} が無い`);
+      near(k.translation?.[0] || 0, -q.c, 0.002, k.name); // GLB とは前後が逆
+      assert.equal(k.rotation ? 1 : -1, q.sgn, k.name);
+    }
+  }
+  near(def.power(8) * 8, 7200, 1e-6);
+  near(def.power(10) * 10, 9600, 1e-6);
+  assert.deepEqual(pairUnits(def, { variant: "n", units: 10 }, { variant: "n" }), { variant: "n", units: 8 });
+  assert.deepEqual(pairUnits(def, { variant: "n", units: 10 }, { units: 10 }), { variant: "j", units: 10 });
 });
 
 test("115 系: 車両の並びが GLB と合い、灯の材質がそろっている", () => {

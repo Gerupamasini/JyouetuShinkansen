@@ -322,7 +322,7 @@ export class Train {
     if (p <= 0) return 0;
     const d = this.def, kmh = v * 3.6;
     const F0 = this.mass * 1.07 * d.startAccel + this.resistance(0);
-    let P = d.power * this.units * 1000;
+    let P = (typeof d.power === "function" ? d.power(this.units) : d.power) * this.units * 1000;
     if (d.gears) P *= d.gears.find((g) => kmh < g.to).eff;
     // 高い速度では、公表の最高速度を大きく超えないように弱める
     const cut = clamp((d.maxSpeed + 5 - kmh) / 5, 0, 1);

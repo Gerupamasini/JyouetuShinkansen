@@ -42,6 +42,32 @@ export const VEHICLES = {
     resist: [1.2, 0.022, 0.0], aero: 0.0046, // [推]
     note: "8 両編成の公表値で走ります。走行抵抗は推定値です。",
   },
+  e2: {
+    name: "E2 系 0 番台", line: "東北・上越・北陸新幹線", gauge: "standard", sound: "igbt",
+    units: [8, 10], unitName: "両", defaultUnits: 10,
+    unitsOf: { n: 8, j: 10 }, // 塗装（編成の種類）ごとに両数が決まっている
+    // GLB は 1 号車（東京方）が +x。ここでは E4 系とそろえて、新潟方の先頭（8・10 号車）を前にする
+    consist: (n) => {
+      const lead = { b: [8.4, -9.1], ends: [12.85, -12.85] }, m = { b: [8.75, -8.75], ends: [12.5, -12.5] }, end = 12.5 * n - 12.15;
+      return {
+        length: 25 * n + 1.4,
+        cars: [
+          { node: `Car${n}`, c: end, sgn: 1, ...lead },
+          ...Array.from({ length: n - 2 }, (_, i) => ({ node: `Car${n - 1 - i}`, c: 12.5 * (n - 3 - 2 * i), sgn: -1, ...m })),
+          { node: "Car1", c: -end, sgn: -1, ...lead },
+        ],
+      };
+    },
+    eye: [7.9, 2.86, 0], eyeRear: null, seat: [-1.8, 2.42, -1.2], seatCar: 3, wheelR: 0.43, body: 1.69, motorGear: 3.04,
+    mass: 44.2, // t/両 [公] N 編成 352.1 t / 8 両、J 編成は 1000 番台の 442.8 t / 10 両
+    maxSpeed: 240, // [公] 上越新幹線での営業最高速度（東北新幹線では 275）
+    powerNotches: 10, brakeNotches: 7, // [推]
+    startAccel: kmhs(1.6), // [公]
+    power: (n) => (300 * 4 * (n - 2)) / n, // kW/両 [公] 300 kW × 4 台。両端のほかは電動車（N 7,200 kW、J 9,600 kW）
+    brake: curve([[0, kmhs(2.7)], [70, kmhs(2.7)], [240, kmhs(1.15)]]), emergency: curve([[0, kmhs(4.0)], [70, kmhs(4.0)], [240, kmhs(1.7)]]), brakeLag: 0.5, // [推]
+    resist: [1.2, 0.022, 0.0], aero: 0.0036, // [推]
+    note: "N 編成は 8 両、J 編成は 10 両です。ブレーキと走行抵抗は推定値です。",
+  },
   ec115: {
     name: "115 系 1000 番台", line: "上越線・信越線（在来線）", gauge: "narrow", sound: "dc",
     units: [3, 6], unitName: "両", defaultUnits: 3,
@@ -56,17 +82,24 @@ export const VEHICLES = {
       };
     },
     eye: [9.0, 2.8, -0.8], eyeRear: null, seat: [2.07, 2.38, -0.95], seatCar: 1, wheelR: 0.455, body: 1.45,
-    mass: 38, // t/両 [推]（3 両の平均）
-    maxSpeed: 100, // [推] 近郊形の営業最高速度
+    mass: 41, // t/両 [推] クモハ 44.0 t・モハ 43.8 t [公] と、クハの推定値の平均
+    maxSpeed: 100, // [公]
     powerNotches: 5, brakeNotches: 7, // [推]
-    startAccel: kmhs(2.0), // [推] 同系の 113 系は電動車 1:1 で 1.6 km/h/s。2:1 の編成なので高めにした
-    power: (120 * 8) / 3, // kW/両 [推] MT54 120 kW × 8 台を 3 両で割った値
-    motorGear: 4.82, // [推]
-    brake: curve([[0, kmhs(3.0)], [100, kmhs(3.0)]]), emergency: curve([[0, kmhs(4.0)], [100, kmhs(3.8)]]), brakeLag: 0.8, // [推]
+    startAccel: kmhs(2.0), // [公] 電動車 2 両と付随車 1 両の編成の値
+    power: (120 * 8) / 3, // kW/両 [公] MT54 120 kW × 8 台を 3 両で割った値
+    motorGear: 4.82, // [公]
+    brake: curve([[0, kmhs(3.0)], [100, kmhs(3.0)]]), emergency: curve([[0, kmhs(4.0)], [100, kmhs(3.8)]]), brakeLag: 0.8, // [公] 常用 3.0・非常 4.0 km/h/s。高速域と遅れは [推]
     resist: [1.65, 0.0247, 0.028], resistPerCar: 0.0078, // kgf/t, kgf/t/(km/h), kgf/(km/h)²: 在来線の一般式（単位重量・先頭・中間）
-    note: "性能の値は推定値です。",
+    note: "加減速度・出力は公表値、質量・走行抵抗は推定値です。",
   },
 };
+
+/** 塗装ごとに両数が決まっている形式（unitsOf）で、替えた方 d に合わせて、もう一方をそろえる。want = {variant, units} */
+export function pairUnits(def, want, d) {
+  if (!def.unitsOf) return want;
+  if (d.variant) return { ...want, units: def.unitsOf[d.variant] };
+  return { ...want, variant: Object.keys(def.unitsOf).find((k) => def.unitsOf[k] === want.units) };
+}
 
 /** 軌間が合うか（標準軌はバラストとスラブの両方を走れる） */
 export const fits = (def, kind) => (def.gauge === "narrow") === (kind === "narrow");
