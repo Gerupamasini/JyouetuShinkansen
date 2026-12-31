@@ -186,4 +186,8 @@ def trains(O):
     out.append(dict(model="e4", variant="yamabuki", units=8, edge=e, s=s, dir=-1, auto=False, service="たにがわ"))
     e, s = O.st["越後湯沢 Dn"]
     out.append(dict(model="ec115", variant="niigata2", units=3, edge=e, s=s, dir=1, auto=True, shuttle=True, service="普通"))
+    # 実際にはこの路線の定期列車に使われていない形式。上の列車の番号（テストで使う）が変わらないよう、最後に足す
+    for model, variant, units, k, d in (("e5", "u", 10, "越後湯沢 E1", -1), ("e6", "z", 7, "浦佐 Wu", 1)):
+        e, s = O.st[k]
+        out.append(dict(model=model, variant=variant, units=units, edge=e, s=round(s, 2), dir=d, auto=True, shuttle=True, service="臨時"))
     return out
