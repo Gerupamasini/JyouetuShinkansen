@@ -18,6 +18,7 @@ const curve = (pts) => (v) => {
 export const VEHICLES = {
   e4: {
     name: "E4 系「Max」", line: "東北・上越新幹線", gauge: "standard", sound: "igbt",
+    prefix: "Max", // 列車名の頭に付ける（Maxとき・Maxたにがわ）。オール 2 階建ての形式だけ
     units: [8, 16], unitName: "両", defaultUnits: 8,
     files: { 16: "_16" }, // 16 両は、中央の連結器をつないだ姿の別の GLB
     consist: (n) => {
@@ -100,6 +101,15 @@ export function pairUnits(def, want, d) {
   if (d.variant) return { ...want, units: def.unitsOf[d.variant] };
   return { ...want, variant: Object.keys(def.unitsOf).find((k) => def.unitsOf[k] === want.units) };
 }
+
+/** 列車の呼び名。名前のない列車は形式名で呼ぶ */
+export function callName({ service, def }) {
+  if (!service) return def.name;
+  return def.prefix && !service.startsWith(def.prefix) ? def.prefix + service : service;
+}
+
+/** 使用車両: 形式と両数 */
+export const stockName = (t) => `${t.def.name} ${t.units} ${t.def.unitName}`;
 
 /** 軌間が合うか（標準軌はバラストとスラブの両方を走れる） */
 export const fits = (def, kind) => (def.gauge === "narrow") === (kind === "narrow");

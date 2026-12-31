@@ -1,14 +1,13 @@
 // 地図: いま乗っている列車のまわりを映すミニマップと、路線の全体を見る全体マップ
 import { clamp } from "./curve.js";
 import { natural, land } from "./ground.js";
-import { fits } from "./vehicles.js";
+import { callName, fits, stockName } from "./vehicles.js";
 import { along, bounds, pointAt, project, shape, stations, through, tick, trace } from "./map-data.js";
 
 const INK = { route: "#ffc53d", casing: "rgba(10, 12, 16, 0.75)", mine: "#3fb47f", other: "#ffffff", text: "#ffffff", halo: "rgba(12, 14, 18, 0.82)", muted: "#a6adb9", rail: "rgba(228, 232, 240, 0.62)", express: "rgba(150, 190, 255, 0.85)", road: "rgba(255, 170, 110, 0.55)", water: "#b9d8f2", peak: "#e3e6da" };
 const FONT = '"Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif';
 const KMH = (t) => `${Math.round(t.kmh)} km/h`;
 export const km = (u) => `${(u / 1000).toFixed(1)} km`;
-export const callName = (t) => t.service || t.def.name;
 
 /** 画素の密度に合わせてキャンバスを用意し、画面の画素で描けるようにする */
 function begin(canvas) {
@@ -713,7 +712,7 @@ export class Atlas {
     const m = this._hit(p);
     this.el.canvas.style.cursor = m ? "pointer" : "";
     if (!m) return this._tip(null);
-    if (m.train) return this._tip(p, `${callName(m.train)}　${m.train.def.name} ${m.train.units} 両\n${KMH(m.train)}${m.train === this.train ? "（乗っている列車）" : "　クリックで乗る"}`);
+    if (m.train) return this._tip(p, `${callName(m.train)}　${stockName(m.train)}\n${KMH(m.train)}${m.train === this.train ? "（乗っている列車）" : "　クリックで乗る"}`);
     this._tip(p, `${m.stop.name}\n${m.stop.u === null ? "" : `${this._from()} ${this.course.km(m.stop.u)}　`}標高 ${Math.round(m.stop.y)} m`);
   }
 
@@ -959,7 +958,7 @@ export class Atlas {
     // 乗っている列車の入れる線路がある駅だけを並べる
     const { el, world, train } = this, kinds = (q) => q.list.map((s) => world.net.edges.get(s.edge)?.kind).filter(Boolean);
     const stops = (this.course.stops || []).filter((q) => !train || kinds(q).some((k) => fits(train.def, k)));
-    const key = `${this.course.key}|${stops.map((q) => q.name)}|${world.trains.map((t) => t.id)}|${train?.id}`;
+    const key = `${this.course.key}|${stops.map((q) => q.name)}|${world.trains.map((t) => `${t.id} ${t.variant} ${t.units}`)}|${train?.id}`;
     if (this.rows?.key !== key) {
       const row = (tag, cls, ...cells) => {
         const r = document.createElement(tag);
@@ -990,7 +989,7 @@ export class Atlas {
       el.trains.replaceChildren(...world.trains.map((t) => {
         const speed = span("num"), next = span("next");
         this.rows.trains.push({ t, speed, next });
-        const b = button("ride", [span("name", `${callName(t)}`), speed, next], `${t.def.name}（${t.variantName}）${t.units} 両に乗る`, () => this.act.ride(t));
+        const b = button("ride", [span("name", callName(t)), speed, span("stock", stockName(t)), next], `${callName(t)}　${t.def.name}（${t.variantName}）${t.units} ${t.def.unitName}に乗る`, () => this.act.ride(t));
         b.setAttribute("aria-pressed", String(t === train));
         return row("li", "", b);
       }));
