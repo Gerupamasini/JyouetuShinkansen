@@ -156,7 +156,8 @@ def niigata(O):
 
 
 def trains(O):
-    """はじめの列車。とき = 途中の一部の駅を通過、たにがわ・各駅停車のとき = すべて停車。"""
+    """はじめの列車。とき = 途中の一部の駅を通過、たにがわ・各駅停車のとき = すべて停車。
+    E4 系の「Max」は、表示するときに vehicles.js の prefix が付ける。"""
     B = O.B
     fast = ["熊谷", "本庄早稲田", "上毛高原"]
     mid = ["本庄早稲田", "上毛高原"]
@@ -180,10 +181,14 @@ def trains(O):
     run("U", 89800, -1, "とき", skip=mid, **J)
     run("Eu", "浦佐 Eu", -1, "とき")
     run("U", -28800, -1, "とき", 16, skip=fast)
-    run("U", -71800, -1, "Maxたにがわ", variant="yamabuki")
+    run("U", -71800, -1, "たにがわ", variant="yamabuki")
     run("U", -110200, -1, "とき", **J)
     e, s = O.st["ガーラ湯沢 G2"]
     out.append(dict(model="e4", variant="yamabuki", units=8, edge=e, s=s, dir=-1, auto=False, service="たにがわ"))
     e, s = O.st["越後湯沢 Dn"]
     out.append(dict(model="ec115", variant="niigata2", units=3, edge=e, s=s, dir=1, auto=True, shuttle=True, service="普通"))
+    # 実際にはこの路線の定期列車に使われていない形式。上の列車の番号（テストで使う）が変わらないよう、最後に足す
+    for model, variant, units, k, d in (("e5", "u", 10, "越後湯沢 E1", -1), ("e6", "z", 7, "浦佐 Wu", 1)):
+        e, s = O.st[k]
+        out.append(dict(model=model, variant=variant, units=units, edge=e, s=round(s, 2), dir=d, auto=True, shuttle=True, service="臨時"))
     return out

@@ -131,6 +131,8 @@ export function loadCars(url, def, units, onProgress) {
     const cars = await dissect(gltf, nodes);
     const spec = def.consist(units).cars;
     for (const [name, car] of cars) {
+      // 運転台の窓から先頭部の外板の裏が見える形式では、裏からも描く（片面だけだと、透けて線路が見える）
+      if (def.backs) for (const { mat } of car.body) if (!mat.transparent) mat.side = THREE.DoubleSide;
       const b = spec.find((c) => c.node === name).b;
       for (const k of [1, -1]) {
         const g = car.bogies[k];
