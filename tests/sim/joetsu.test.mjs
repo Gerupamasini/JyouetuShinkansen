@@ -47,7 +47,8 @@ const main = (() => {
   const s = ["大宮", "新潟"].map((n) => at(stop(n, "slab")));
   return [...net.edges.values()].filter((e) => {
     const p = e.path.at(e.length / 2, {});
-    return e.kind === "slab" && e.pair && p.z < s[0].z - 700 && p.x < s[1].x - 300;
+    // 新潟の先は東へ向かう。大宮〜高崎も新潟駅より東にあるので、x は新潟駅の近く（z の差 5 km 以内）の線路だけで見る
+    return e.kind === "slab" && e.pair && p.z < s[0].z - 700 && (p.z > s[1].z + 5000 || p.x < s[1].x - 300);
   });
 })();
 /** until(列車の出来事) が真になるまで走らせ、秒数を返す */
