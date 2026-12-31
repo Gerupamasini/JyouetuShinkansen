@@ -208,7 +208,8 @@ def lamps(s, lead, lite=False):
     for y in (y0, y1):
         q = np.array([c[0], y, z])
         if lite:
-            disc(s, q, FX, .036, "lamp" if lead else "reflector_off", seg, .004)
+            disc(s, q, FX, .043, "reflector" if lead else "reflector_off", seg, .003)
+            disc(s, q, FX, .029, "lamp" if lead else "lamp_off", seg, .005)
             continue
         lathe(s, q, FX, [(.045, -.036), (.045, .004), (.041, .006), (.039, .002), (.034, -.012), (.022, -.024), (0, -.028)], "reflector" if lead else "reflector_off", seg)
         disc(s, q - FX * .024, FX, .027, "lamp" if lead else "lamp_off", 14, .012, .008)
@@ -400,9 +401,11 @@ def skirt(s, lite=False):
         nn = unit(np.cross(np.gradient(g, axis=1), np.gradient(g, axis=0)))
         nn *= np.where(nn @ np.asarray(out, float) < 0, -1, 1)[..., None]
         i, j = [q.ravel() for q in np.mgrid[0:g.shape[0] - 1, 0:g.shape[1] - 1]]
+        back = unit(np.asarray(out, float))                      # 裏の面は水平にずらす（上の縁の高さがそろう）
+        s.quads(g[0], g[0] - back * .012, np.repeat([[0, 0, 1.0]], g.shape[1], 0), None, "plow")
         for q, sg in ((0, 1), (.012, -1)):
             for tri in ([(0, 0), (1, 0), (1, 1)], [(0, 0), (1, 1), (0, 1)]):
-                s.add(np.stack([(g - nn * q)[i + a_, j + b_] for a_, b_ in tri], 1), np.stack([nn[i + a_, j + b_] * sg for a_, b_ in tri], 1), None, "plow")
+                s.add(np.stack([(g - back * q)[i + a_, j + b_] for a_, b_ in tri], 1), np.stack([nn[i + a_, j + b_] * sg for a_, b_ in tri], 1), None, "plow")
     sheet(rows, [1, 0, 0])
     # 外の角の稜線から、側板の折れ目に沿って後ろへ回る面。下の縁は後ろほど上がる
     e = P(np.arange(4, len(path)), fold)

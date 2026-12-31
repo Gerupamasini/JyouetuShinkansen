@@ -316,16 +316,16 @@ def dust(n=1024):
 def moquette(n=512):
     """淡い赤の地に、赤紫と橙の四角が散る織り柄（一般席）。0.4 m のくり返し"""
     rng = np.random.default_rng(129)
-    im = Image.new("RGB", (n, n), (206, 96, 92))
+    im = Image.new("RGB", (n, n), (207, 126, 121))
     d = ImageDraw.Draw(im)
     k = 16
     s = n // k
-    pal = [(202, 88, 88), (208, 98, 94), (196, 82, 86), (180, 78, 92), (170, 76, 94), (212, 108, 86), (214, 114, 92), (190, 72, 80)]
+    pal = [(204, 118, 116), (209, 128, 122), (199, 111, 114), (184, 104, 116), (176, 100, 116), (213, 138, 114), (215, 142, 120), (193, 102, 108)]
     for i in range(k):
         for j in range(k):
             c = pal[rng.choice(len(pal), p=[.22, .2, .16, .12, .08, .09, .06, .07])]
             d.rectangle((i * s, j * s, i * s + s - 1, j * s + s - 1), fill=c)
-            e = tuple(int(q * .82) for q in c)
+            e = tuple(int(q * .86) for q in c)
             for m in range(4, s, 8):                         # 織り目
                 (d.line([(i * s + m, j * s), (i * s + m, j * s + s - 1)], fill=e, width=1) if (i + j) % 2 else d.line([(i * s, j * s + m), (i * s + s - 1, j * s + m)], fill=e, width=1))
     a = np.asarray(im.filter(ImageFilter.GaussianBlur(.7)), float)

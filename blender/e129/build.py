@@ -63,6 +63,7 @@ class Train:
             s = soup() if callable(soup) else soup
             o = materials.box_uv(s).to_object(key, self.coll, self.M)
             o.data.name = key
+            o.data.validate()                              # 左右の境目で重なった、同じ三角形を除く
             self.meshes[key] = o.data
             bpy.data.objects.remove(o)
         return self.meshes[key]

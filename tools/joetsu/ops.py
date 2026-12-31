@@ -186,4 +186,6 @@ def trains(O):
     out.append(dict(model="e4", variant="yamabuki", units=8, edge=e, s=s, dir=-1, auto=False, service="たにがわ"))
     e, s = O.st["越後湯沢 Dn"]
     out.append(dict(model="ec115", variant="niigata2", units=3, edge=e, s=s, dir=1, auto=True, shuttle=True, service="普通"))
+    e, s = O.st["六日町 Un"]
+    out.append(dict(model="e129", variant="b", units=4, edge=e, s=s, dir=-1, auto=True, shuttle=True, service="普通"))
     return out

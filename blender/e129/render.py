@@ -21,7 +21,7 @@ import scene        # noqa: E402
 import spec as S    # noqa: E402
 
 INSIDE = ("saloon", "seats", "long", "bulkhead", "wc", "priority")
-EXPOSURE = {**{v: 0.9 for v in INSIDE}, "cab": 1.4, "bogie": 0.6, "bogie_m": 0.6, "under": 0.2, "under_r": 0.9, "under_t": 0.9, "under_tr": 0.2, "under_mp": 0.9,
+EXPOSURE = {**{v: 0.9 for v in INSIDE}, "cab": 1.4, "cab_eye": 0.6, "bogie": 0.6, "bogie_m": 0.6, "under": 0.2, "under_r": 0.9, "under_t": 0.9, "under_tr": 0.2, "under_mp": 0.9,
             "side_r": 0.6, "side_m": 0.6, "side_tl": 0.6, "face_low": 0.4, "tail34": 0.2, "tail_face": 0.2}      # 段数。ほかは -0.2
 SIZE = {"front": (900, 900), "tail_front": (900, 900), **{v: (1600, 400) for v in ("side", "side_r", "side_mp", "side_m", "side_t", "side_tl")},
         **{v: (1600, 520) for v in ("under", "under_r", "under_t", "under_tr", "under_mp")}}
@@ -41,9 +41,9 @@ def main(argv):
     bpy.context.scene.render.use_persistent_data = True          # 視点ごとの準備を使い回す
     for name in views:
         w, h = SIZE.get(name, (1280, 720))
-        k = .7 if draft else 1.0
+        k = .6 if draft else 1.0
         path = os.path.join(out, f"e129_{v}_{name}.png")
-        scene.render(name, path, 14 if draft else 24, int(w * k), int(h * k), EXPOSURE.get(name, -.2))
+        scene.render(name, path, 8 if draft else 24, int(w * k), int(h * k), EXPOSURE.get(name, -.2))
         print("[e129] rendered", path, flush=True)
 
 

@@ -112,7 +112,7 @@ P = {   # 役割: (sRGB の色, 粗さ, 金属, その他)
     "floor_red": ((160, 74, 82), 0.32, 0.0, dict(coat=0.25)),
     "floor_pink": ((190, 120, 126), 0.32, 0.0, dict(coat=0.25)),
     "seat": ((255, 255, 255), 0.85, 0.0, dict(img="seat")),
-    "seat_cushion": ((226, 150, 148), 0.85, 0.0, dict(img="seat", tint=True)),     # 座ぶとんは、同じ柄の濃い赤
+    "seat_cushion": ((208, 164, 170), 0.85, 0.0, dict(img="seat", tint=True)),     # 座ぶとんは、同じ柄の濃い赤
     "seat_black": ((44, 44, 48), 0.85, 0.0, {}),
     "seat_stripe": ((255, 255, 255), 0.85, 0.0, dict(img="stripe")),
     "seat_head": ((46, 56, 74), 0.55, 0.0, dict(coat=0.1)),

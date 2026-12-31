@@ -92,6 +92,26 @@ export const VEHICLES = {
     resist: [1.65, 0.0247, 0.028], resistPerCar: 0.0078, // kgf/t, kgf/t/(km/h), kgf/(km/h)²: 在来線の一般式（単位重量・先頭・中間）
     note: "加減速度・出力は公表値、質量・走行抵抗は推定値です。",
   },
+  e129: {
+    name: "E129 系", line: "上越線・信越線・越後線など（在来線）", gauge: "narrow", sound: "igbt",
+    units: [2, 4], unitName: "両", defaultUnits: 4,
+    unitsOf: { a: 2, b: 4 }, // 塗装（編成の種類）ごとに両数が決まっている
+    // 新潟方（+x）からクモハ E129・(モハ E128・モハ E129・)クモハ E128。E128 は逆向き
+    consist: (n) => ({
+      length: 20 * n,
+      cars: Array.from({ length: n }, (_, i) => ({ node: `Car${i + 1}`, c: 10 * (n - 1) - 20 * i, sgn: i % 2 ? -1 : 1, b: [6.9, -6.9], ends: [10, -10] })),
+    }),
+    eye: [8.62, 2.60, -0.855], eyeRear: null, seat: [-2.35, 2.36, -0.92], seatCar: 0, wheelR: 0.43, body: 1.475,
+    mass: (n) => (n === 2 ? 74.2 : 138.5) / n, // t/両 [公] クモハ E129 37.2、モハ E128 31.6、モハ E129 32.7、クモハ E128 37.0
+    maxSpeed: 110, // [公]
+    powerNotches: 5, brakeNotches: 7, // [推]
+    startAccel: kmhs(2.0), // [公]
+    power: 280, // kW/両 [公] MT75B 140 kW × 2 台。どの車両も、台車 2 つの片方だけが動力つき
+    motorGear: 6.06, // [公] 97:16
+    brake: curve([[0, kmhs(3.6)], [110, kmhs(3.6)]]), emergency: curve([[0, kmhs(3.6)], [110, kmhs(3.6)]]), brakeLag: 0.5, // [公] 常用最大・非常とも 3.6 km/h/s。遅れは [推]
+    resist: [1.65, 0.0247, 0.028], resistPerCar: 0.0078, // [推] 在来線の一般式（115 系と同じ）
+    note: "A 編成は 2 両、B 編成は 4 両です。走行抵抗は推定値です。",
+  },
 };
 
 /** 塗装ごとに両数が決まっている形式（unitsOf）で、替えた方 d に合わせて、もう一方をそろえる。want = {variant, units} */

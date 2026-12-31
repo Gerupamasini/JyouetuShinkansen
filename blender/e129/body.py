@@ -98,12 +98,12 @@ class Skin:
         j = np.arange(len(a)) - 1 if closed else np.maximum(np.arange(len(a)) - 1, 0)
         t = unit(A[i] - A[j])
         area = np.sum(a[:, 0] * np.roll(a[:, 1], -1) - np.roll(a[:, 0], -1) * a[:, 1]) if closed else 1
-        inw = np.cross(N, t) * (-1 if area > 0 else 1)
+        inw = np.cross(N, t) * (1 if area > 0 else -1)              # 輪の内側へ向く
         d = B - A
         if np.abs(d).max() < 1e-9:
             return
         n = unit(np.cross(t, np.where(np.linalg.norm(d, axis=1, keepdims=True) < 1e-9, N, d)))
-        ref = N * 1.0 + inw * sg * (1.0 if np.allclose(a, b) else .2)
+        ref = N + inw * sg
         n *= np.sign(np.einsum("ij,ij->i", n, ref))[:, None]
         T = H.tex(self.car, a[:, 0], H.v_of(a[:, 1]))
         if mat == "paint":
@@ -302,7 +302,7 @@ class Skin:
         f = lambda q, step=.05: H.face(resample(q, step if not self.lite else .14, True))
         g = round_corners(S.GLASS, [.045, .055] + [.12] * 6 + [.03], 3 if self.lite else 5)
         lp = f(g)
-        self.region(lp, "void")
+        self.region(lp, ("mat", "sash", 0.0) if self.lite else "void")
         if self.lite:
             self.pane(lp, "glass_cab", .012)
         else:                                              # 枠: 黒い面から少しくぼみ、細い銀の線が 1 本

@@ -75,6 +75,8 @@ def picture(s, c, u, v, name, mat="sign", uv=None):
     """案内の画像を貼った四角。c = 中心、u, v = 右向き・上向きの半分の長さ"""
     c, u, v = (np.asarray(q, float) for q in (c, u, v))
     u0, v0, u1, v1 = (uv or T.sign_uv(name)[:4])
+    if getattr(s, "flip", False):                              # あとで鏡にする側では、文字が裏返らないように
+        u0, u1 = u1, u0
     s.polygon(np.array([c - u - v, c + u - v, c + u + v, c - u + v]), np.cross(u, v), np.array([(u0, v0), (u1, v0), (u1, v1), (u0, v1)]), mat)
 
 
@@ -153,7 +155,7 @@ def side_wall(s, w, d0, d1):
             o1 = offset_loop(win, -.026)
             s.add(P(cut(o1, [win]), .004), [0, -1, 0], None, "gasket")
             s.quads(P(o1), P(o1, .004), unit(np.stack([-(o1 - o1.mean(0))[:, 0], 0 * o1[:, 0], (o1 - o1.mean(0))[:, 1]], 1)), None, "gasket", True)
-            for u0, u1, m, dd in ((.012, .034, "gasket", .008), (.042, .084, "door_yellow", .0015)):
+            for u0, u1, m, dd in ((0, .034, "gasket", .008), (.042, .084, "door_yellow", .0015)):
                 A = np.array([[(d + sg * u, z) for z in zz] for u in (u0, u1)])
                 s.quads(P(A[0], dd), P(A[1], dd), np.repeat([[0, -1.0, 0]], len(zz), 0), None, m)
             A = np.array([[(d + sg * u, z) for z in (ZF, ZF + .150)] for u in (.036, e)])
@@ -162,6 +164,7 @@ def side_wall(s, w, d0, d1):
             u = .055 * sg
             box(s, (x(d + sg * .118), yb - .002, 2.03), EYE, (.006, .003, .045), "steel", .002)      # 引き手
             picture(s, (x(d + sg * .345), yb + .018, 2.020), (.088, 0, 0), (0, 0, .034), "sticker")
+            s.polygon(np.array([(x(d + sg * .345) + a, yb + .0185, 2.020 + b) for a, b in ((-.088, -.034), (.088, -.034), (.088, .034), (-.088, .034))]), [0, 1, 0], None, "panel")       # 札の裏（外から見える）
             xx = x(d + sg * e)                                # 戸袋の柱: 内張りから扉の面までの縁（ステンレス）
             A = np.stack([np.full(9, xx), yw(zz) - .004, zz], 1)
             B = np.stack([np.full(9, xx), np.minimum(S.HALF, H.half(zz)) - .080, zz], 1)
@@ -197,13 +200,14 @@ def header(s, d, k):
     R = np.array([-1.0, 0, 0]) if np.cross([-1.0, 0, 0], v) @ n > 0 else np.array([1.0, 0, 0])
     A = np.array([R, v, n])
     box(s, at(0, .088, .004), A, (.42, .062, .004), "steel", .002)                          # 広告の枠
-    picture(s, at(0, .088, .0085), R * .405, v * .049, None, "poster", ad(k, k % 2 == 0))
+    box(s, at(0, .088, .0082), A, (.405, .049, .0005), "wall")
     if k % 2:
         box(s, at(0, .255, .002), A, (.275, .052, .003), "gasket", .001)
         picture(s, at(0, .255, .0055), R * .262, v * .041, "led", "led_in")
     else:
-        for u in (-.21, .21):
-            picture(s, at(u, .255, .003), R * .185, v * .060, None, "poster", ad(k + (u > 0), False))
+        for u in (-.115, .115):
+            box(s, at(u, .250, .002), A, (.098, .070, .002), "steel", .001)
+            picture(s, at(u, .250, .0045), R * .092, v * .064, None, "poster", ad(k + (u > 0), False))
     for u in (-.62, .62):                                     # 開け閉めする小さな戸と注意書き
         for p, q in (((-.155, -.105), (.155, -.105)), ((.155, -.105), (.155, .105)), ((.155, .105), (-.155, .105)), ((-.155, .105), (-.155, -.105))):
             tube(s, [at(u + p[0], .170 + p[1], 0), at(u + q[0], .170 + q[1], 0)], .0022, "gap", 4, False)
@@ -368,6 +372,7 @@ def bench(n, length, mat="seat_cushion", back="seat", heater=False):
         m = m if m @ [0, -.3, -1] > 0 else -m
         A = np.array([(-L, *p0), (-L, *p1)])
         s.quads(A, A + [2 * L, 0, 0], np.repeat(m[None], 2, 0), None, "seat_shell")
+    s.quads(np.array([(-L, *a[-2]), (-L, *a[-1])]), np.array([(L, *a[-2]), (L, *a[-1])]), np.repeat([[0, 0, 1.0]], 2, 0), None, "seat_shell")       # 座ぶとんのすき間から見える上の面
     for sg in (-1, 1):
         s.polygon(np.array([(sg * L, *q) for q in a]), [sg, 0, 0], None, "seat_shell")
     if heater:                                                # 穴のあいたステンレスの箱
@@ -399,7 +404,7 @@ def box_seat(s, sg):
     prof = np.array(prof)
     t = unit(np.gradient(prof, axis=0))
     n = np.stack([-t[:, 1], t[:, 0]], 1)
-    for k, m in ((0, 1), (.022, -1)):                          # 下の面と上の面
+    for k, m in ((.022, 1), (0, -1)):                          # 外側（後ろと下）の面と、内側の面
         q = prof + n * k * -1
         A = np.stack([sg * q[:, 0], np.full(len(q), y0), q[:, 1]], 1)
         nn = np.stack([sg * n[:, 0], 0 * n[:, 0], n[:, 1]], 1)
@@ -483,7 +488,7 @@ def extinguisher(s, c, n):
 def end_wall(s, sign, car):
     """車端の仕切り: 窓の大きな引き戸、ステンレスの柱、消火器のくぼみ、車号の札"""
     x, n = sign * (D_END - 10), -sign
-    L = lambda y: -sign * y                                    # 室内から壁を見て、左が y > 0 になる向き → 実際の y
+    L = lambda y: sign * y                                     # 室内から壁を見て、左を + とした位置 → 実際の y
     way = rrect(-.42, .42, ZF, 3.02, .03, 3)
     fire = sorted((L(-.80), L(-.60)))
     hole = rrect(*fire, ZF + .150, ZF + .760, .012, 2)
@@ -520,7 +525,8 @@ def cab_back(s, car, one_man):
     wd = rrect(-.215, .335, ZF + .420, 2.870, .020, 3)          # 戸の窓
     wl, wr = rrect(.690, 1.215, 2.230, 2.880, .060, 5), rrect(-1.235, -.395, 2.200, 2.930, .020, 3)
     fire = rrect(-1.235, -1.045, ZF + .210, ZF + .930, .012, 2)
-    cw = np.vstack([[(yw(z), z) for z in (ZF, 1.6, 2.02)], [(YW, 3.10), (1.20, 3.24), (.90, 3.31)]])
+    f = np.array([.999, .97, .90, .75, .50, .25])                # 乗務員室の側は、内張りと天井の端まで
+    cw = np.vstack([[(float(H.half(z)) - .067, z) for z in (ZF, 1.45, 1.75, 2.02, 2.5, 3.0, ZC)], np.stack([f * (float(H.half(ZC)) - .067), ZC + .002 + .150 * np.sqrt(1 - f ** 2)], 1)])
     cw = np.vstack([cw, (cw * [-1, 1])[::-1]])
     flat(s, x, -1, section(), [wl, wr, wd, fire], "wall")
     flat(s, x + .070, 1, cw, [wl, wr, wd], "cab_wall")
@@ -578,8 +584,7 @@ def toilet(s):
     c = np.array(smooth(WC))
     P = lambda z, k=0.0: np.stack([10 - c[:, 0], -c[:, 1], np.full(len(c), z)], 1) + n * k
     t = unit(np.gradient(c, axis=0))
-    n = np.stack([t[:, 1], -t[:, 0], 0 * t[:, 0]], 1)
-    n = np.stack([-n[:, 0] * 0 - (t[:, 1] * -1), t[:, 0], 0 * t[:, 0]], 1)
+    n = np.stack([t[:, 1], -t[:, 0], 0 * t[:, 0]], 1)          # (10 - d, -|y|) の曲線に垂直
     n *= np.sign(np.einsum("ij,ij->i", n, P(0, 0) * [1, 1, 0] - np.array([10 - 18.5, -1.2, 0])))[:, None]
     ztop = 3.02
     s.quads(P(ZF + .110), P(ztop), n, None, "toilet")
@@ -593,16 +598,12 @@ def toilet(s):
         a = (f * L[-1] - L[i]) / (L[i + 1] - L[i])
         p, m = c[i] * (1 - a) + c[i + 1] * a, unit(n[i] * (1 - a) + n[i + 1] * a)
         return np.array([10 - p[0], -p[1], z]) + m * k, m
-    for f, w in ((.235, .010), (.640, .014)):                       # 引き戸の縁
-        for u in (0,):
-            a, b = at(f, ZF + .02, .004)[0], at(f, ztop, .004)[0]
-            tube(s, [a, b], w, "steel" if w > .012 else "gap", 6)
-    p, m = at(.27, ZF + 1.00, .010)
-    tube(s, [p + m * .000 - [0, 0, .12], p + m * .03 - [0, 0, .12], p + m * .03 + [0, 0, .12], p + [0, 0, .12]], .010, "steel", 7)
-    p, m = at(.45, ZF + 1.42, .003)
-    r = np.array([m[1], -m[0], 0])
-    r = -r if np.cross(r, [0, 0, 1.0]) @ m < 0 else r
-    picture(s, p, r * .060, (0, 0, .100), "toilet")
+    for f, w, m_ in ((.030, .012, "steel"), (.715, .014, "steel"), (.735, .004, "gap")):        # 引き戸の枠と縁
+        tube(s, [at(f, ZF + .02, .004)[0], at(f, ztop, .004)[0]], w, m_, 6)
+    p, m = at(.105, ZF + 1.00, .010)
+    tube(s, [p - [0, 0, .12], p + m * .03 - [0, 0, .12], p + m * .03 + [0, 0, .12], p + [0, 0, .12]], .010, "steel", 7)
+    p, m = at(.27, ZF + 1.38, .003)
+    picture(s, p, np.array([-m[1], m[0], 0]) * .055, (0, 0, .092), "toilet")
     # 手前の白い壁（スイッチの板）と、後ろの白い壁
     x = 10 - WC[0][0]
     yy = [(yw(z), z) for z in np.linspace(ZF, S.Z_TUCK, 5)] + [q for q in CEIL if q[0] > WC[0][1]] + [(WC[0][1], 3.272)]
@@ -638,7 +639,7 @@ def fittings(s, car, w, left):
             box(s, (10 - c, YW - .008, 2.560), EYE, (.205, .010, .150), "steel", .004)
             picture(s, (10 - c, YW - .0185, 2.560), (.190, 0, 0), (0, 0, .135), None, "poster", ad(j * 2 + (sg > 0) + 2 * left, bool(sg > 0)))
     if car != "Mcp":
-        picture(s, (10 - 17.40, YW - .003, 2.660), (.120, 0, 0), (0, 0, .095), "priority")
+        picture(s, (10 - 17.36, YW - .003, 2.812), (.108, 0, 0), (0, 0, .085), "priority")
 
 
 def saloon(car, one_man=False):
@@ -648,6 +649,7 @@ def saloon(car, one_man=False):
     d0, d1 = (D_CAB if head else D_F), D_END
     for side in "LR":
         h, w = Soup(), S.side(car, side)
+        h.flip = side == "R"
         wc = car == "Mcp" and side == "R"
         e = WC[0][0] if wc else d1
         side_wall(h, w, d0, e)
@@ -693,7 +695,7 @@ def saloon(car, one_man=False):
     for j, d in enumerate((4.55, 7.85, 11.15, 14.60)):         # 中づりの広告
         for sg in (-1, 1):
             for k, y in enumerate((.265, -.265)):
-                picture(s, (10 - d + sg * .003, y, 3.120), (0, sg * .255, 0), (0, 0, .178), None, "poster", ad(j + k + (sg > 0), False))
+                picture(s, (10 - d + sg * .0008, y, 3.120), (0, sg * .255, 0), (0, 0, .178), None, "poster", ad(j + k + (sg > 0), False))
         tube(s, [(10 - d, -.535, 3.304), (10 - d, .535, 3.304)], .007, "steel", 6)
         for y in (-.40, .40):
             box(s, (10 - d, y, 3.313), EYE, (.012, .012, .012), "steel", .002)
@@ -708,6 +710,9 @@ def saloon(car, one_man=False):
 
 
 # ---- 乗務員室 -------------------------------------------------------------------------
+ZC, DOOR_IN = 3.170, .400                                     # 乗務員室の天井のまわりの高さ、貫通扉の内側の幅の半分
+
+
 def cab(skl, skr):
     """乗務員室: 内張り、計器台、左手 1 本の主幹制御器、運転士席、助士席の側の棚、上の機器"""
     s = Soup()
@@ -715,46 +720,66 @@ def cab(skl, skr):
     end = P0 + D_CAB - .070
     for sk in (skl, skr):                                    # 外板に沿った内張り
         h = Soup()
-        ps = np.unique(np.r_[np.linspace(0, S.U1, 9), np.linspace(S.U1, S.U2, 7), np.linspace(S.U2, P0 + S.D_MASK, 4), np.linspace(P0 + S.D_MASK, end, 5)])
-        vs = H.v_of(np.array([ZF, 1.45, 1.75, 2.02, 2.5, 3.0, 3.20]))
+        ps = np.unique(np.r_[np.linspace(0, S.U1, 9), np.linspace(S.U1, S.U2, 13), np.linspace(S.U2, P0 + S.D_MASK, 4), np.linspace(P0 + S.D_MASK, end, 5)])
+        vs = H.v_of(np.array([ZF, 1.45, 1.75, 2.02, 2.27, 2.5, 2.75, 3.0, ZC, 3.460]))
         pt = Patch(ps, vs, .006)
+        for u in ps[(ps > S.U1 - .001) & (ps < P0 + S.D_MASK - .001)]:      # 隅の丸みは縦の線で区切る（平らな三角形がまたがないように）
+            pt.line(np.stack([np.full(28, u), np.linspace(H.v_of(ZF), H.v_of(3.460), 28)], 1))
+        pt.line(np.stack([np.linspace(0, end, 60), np.full(60, H.v_of(ZC))], 1))
         g = round_corners(S.GLASS, [.045, .055] + [.12] * 6 + [.03], 5)
         w0, w1, y0, y1, r = S.CREW_WIN
-        yc, hw = -.028 * (1 if sk is skl else -1), S.FWIN["half"] - .020
-        door = [(0, S.FWIN["z0"] + .02), (yc + hw, S.FWIN["z0"] + .02), (yc + hw, S.FWIN["z1"] - .02), (0, S.FWIN["z1"] - .02)]
+        door = [(0, ZF - .02), (DOOR_IN, ZF - .02), (DOOR_IN, 3.080), (0, 3.080)]          # 貫通扉のところは、別に張る
         holes = []
         for q in (offset_loop(H.face(resample(g, .05, True)), .027), offset_loop(rrect(P0 + w0, P0 + w1, y0, y1, r, 5), .014), H.face(resample(door, .2, True))):
-            q = np.stack([np.clip(q[:, 0], 0, end), np.clip(H.v_of(q[:, 1]), 0, H.v_of(3.20))], 1)
+            q = np.stack([np.clip(q[:, 0], 0, end), np.clip(H.v_of(q[:, 1]), H.v_of(ZF), H.v_of(3.460))], 1)
             pt.line(q, True)
             holes.append(q)
         uv, tri = pt.triangulate()
         q = uv[tri]
         c = q.mean(1)
-        k = np.ones(len(c), bool)
+        low = c[:, 1] < H.v_of(ZC)
+        k = low.copy()
         for lp in holes:
             k &= ~inside(lp, c)
-        q = q[k]
         P, N = sk.sh.base(q[..., 0], q[..., 1]), sk.sh.nor(q[..., 0], q[..., 1])
-        h.add(P - N * dp, -N, None, "cab_wall")
+        h.add((P - N * dp)[k], -N[k], None, "cab_wall")
+        k = ~low & inside(offset_loop(holes[0], -.045), c)                       # 天井より上の、窓の奥の黒い板（前から見える）
+        h.add((P - N * dp)[k], N[k], None, "cab_dark")
         s.merge(h if sk is skl else h.mirrored())
     xf = 10 - float(H.face_d(2.4)) - dp                        # 前の内張りの面
+    xw = 10 - S.FACE_X - .150                                  # 貫通扉の内側の面
+    hw = S.FWIN["half"] - .020
     y0, y1 = -.028 - hw, -.028 + hw
     way = np.array([(y0, S.FWIN["z0"] + .02), (y1, S.FWIN["z0"] + .02), (y1, S.FWIN["z1"] - .02), (y0, S.FWIN["z1"] - .02)])
-    ring(s, way, xf - .003, 10 - S.FACE_X - .118, "cab_dark")
-    trim(s, xf - .002, -1, way, .022, "steel_dark")
+    leaf = np.array([(-DOOR_IN - .012, ZF), (DOOR_IN + .012, ZF), (DOOR_IN + .012, 3.092), (-DOOR_IN - .012, 3.092)])
+    flat(s, xw, -1, leaf, [way], "cab_wall")
+    s.quads(np.array([(xw, *q) for q in leaf[[1, 2]]]), np.array([(xf + .03, *q) for q in leaf[[1, 2]]]), np.repeat([[0, 1.0, 0]], 2, 0), None, "cab_dark")
+    s.quads(np.array([(xw, *q) for q in leaf[[2, 3]]]), np.array([(xf + .03, *q) for q in leaf[[2, 3]]]), np.repeat([[0, 0, 1.0]], 2, 0), None, "cab_dark")
+    s.quads(np.array([(xw, *q) for q in leaf[[3, 0]]]), np.array([(xf + .03, *q) for q in leaf[[3, 0]]]), np.repeat([[0, -1.0, 0]], 2, 0), None, "cab_dark")
+    ring(s, way, xw - .003, 10 - S.FACE_X - .118, "cab_dark")
+    trim(s, xw + .002, -1, way, .022, "steel_dark")
     x0 = 10 - D_CAB + .070
-    ps = np.r_[np.linspace(0, S.U1, 6), np.linspace(S.U1, S.U2, 7)[1:], end]                     # 床: 外板に沿った形
-    P = skl.sh.base(ps, H.v_of(ZF)) - skl.sh.nor(ps, H.v_of(ZF)) * dp
+    ps = np.r_[np.linspace(0, S.U1, 6), np.linspace(S.U1, S.U2, 13)[1:], end]                    # 床と天井: 外板に沿った形
+    plan = lambda z, p: skl.sh.base(p, H.v_of(z)) - skl.sh.nor(p, H.v_of(z)) * dp
+    P = plan(ZF, ps)
     P[:, 2] = ZF
     s.polygon(np.vstack([P[::-1], P[1:] * [1, -1, 1]]), [0, 0, 1], None, "floor_cab")
-    y = np.linspace(-1.37, 1.37, 15)                          # 天井
-    z = 3.16 + .16 * np.sqrt(np.clip(1 - (y / 1.40) ** 2, 0, 1))
-    A = np.stack([np.full(15, x0), y, z], 1)
-    B = np.stack([np.full(15, 9.40), y * .985, z - .02], 1)
-    D = np.stack([np.full(15, xf - .004), y * .96, np.minimum(z - .06, 3.22)], 1)
-    dn = np.repeat([[0, 0, -1.0]], 15, 0)
-    s.quads(A, B, dn, None, "cab_ceiling")
-    s.quads(B, D, unit(dn + [-.4, 0, 0]), None, "cab_ceiling")
+    f = np.linspace(-1, 1, 17)                                 # 天井: まわりは内張りの上の端、中央は丸く高い。前では平らになる
+    p = plan(ZC, np.r_[np.linspace(S.U1, S.U2, 13), np.linspace(S.U2, end, 8)[1:]])
+    crown = np.clip((p[0, 0] - p[:, 0]) / .40, 0, 1)
+    crown = .150 * crown ** 2 * (3 - 2 * crown)
+    g = np.array([np.stack([np.full(17, a), b * f, ZC + c * np.sqrt(1 - f ** 2)], 1) for (a, b, _z), c in zip(p, crown)])
+    e = plan(ZC, np.abs(f) * S.U1)                             # 前の端は、前面のゆるい丸みに沿わせる
+    e[:, 1] *= np.sign(f)
+    e[:, 2] = ZC
+    g = np.concatenate([e[None], g])
+    n = unit(np.cross(np.gradient(g, axis=1), np.gradient(g, axis=0)))
+    n = np.where(np.isfinite(n).all(-1, keepdims=True), n, 0)
+    n *= np.where(n[..., 2:] > 0, -1, 1)
+    n = unit(n + [0, 0, -1e-6])
+    for i in range(len(g) - 1):
+        for tri in (((0, 0), (1, 0), (1, 1)), ((0, 0), (1, 1), (0, 1))):
+            s.add(np.stack([g[i + a, b:16 + b] for a, b in tri], 1), np.stack([n[i + a, b:16 + b] for a, b in tri], 1), None, "cab_ceiling")
     g, dk = "desk", "cab_dark"
     zp = ZF + .140                                            # 運転台の踏み台
     box(s, (8.96, .840, (ZF + zp) / 2), EYE, (.62, .440, (zp - ZF) / 2), dk, .008)

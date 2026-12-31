@@ -158,6 +158,7 @@ def templates(coll, M, lite=False):
         o = frame(kind, lite).to_object("Bogie_" + kind, coll, M)
         fm = o.data
         fm.name = "Bogie_" + kind
+        fm.validate()
         bpy.data.objects.remove(o)
         p = wheelset(coll, M, S.GAUGE, r, axle_r=.080, journal_y=.955, journal_r=.055, journal_w=.12, axle_discs=() if kind == "DT71" or lite else (.29, -.29), seg=28 if lite else 64)
         w = bl.join(p, "Wheelset_" + kind)
