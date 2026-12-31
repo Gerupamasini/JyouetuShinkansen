@@ -162,25 +162,26 @@ def trains(O):
     mid = ["本庄早稲田", "上毛高原"]
     out = []
 
-    def run(k, p, d, name, units=8, variant="toki", skip=(), **o):
+    def run(k, p, d, name, units=8, variant="toki", skip=(), model="e4", **o):
         if isinstance(p, str):
             e, s = O.st[p]
         else:
             e, s = edge_at(O.L[k], (O.at(k, p, 4.3 if k == "U" else 0)))
-        out.append(dict(model="e4", variant=variant, units=units, edge=e, s=round(s, 2), dir=d, auto=True, shuttle=True, service=name, **({"pass": list(skip)} if skip else {}), **o))
+        out.append(dict(model=model, variant=variant, units=units, edge=e, s=round(s, 2), dir=d, auto=True, shuttle=True, service=name, **({"pass": list(skip)} if skip else {}), **o))
 
+    J = dict(model="e2", variant="j", units=10)
     run("LD", "大宮 LD", 1, "とき")
     run("D", -118500, 1, "とき", 16, skip=fast)
-    run("D", -77500, 1, "Maxたにがわ", variant="yamabuki")
-    run("D", -30200, 1, "とき", skip=mid)
+    run("D", -77500, 1, "たにがわ", model="e2", variant="n")
+    run("D", -30200, 1, "とき", skip=mid, **J)
     run("W1", "越後湯沢 W1", 1, "とき")
     run("D", 58200, 1, "とき", 16, "yamabuki", skip=fast)
-    run("I1", "新潟 I1", -1, "とき")
-    run("U", 89800, -1, "とき", variant="yamabuki", skip=mid)
+    run("I1", "新潟 I1", -1, "とき", **J)
+    run("U", 89800, -1, "とき", skip=mid, **J)
     run("Eu", "浦佐 Eu", -1, "とき")
     run("U", -28800, -1, "とき", 16, skip=fast)
     run("U", -71800, -1, "Maxたにがわ", variant="yamabuki")
-    run("U", -110200, -1, "とき")
+    run("U", -110200, -1, "とき", **J)
     e, s = O.st["ガーラ湯沢 G2"]
     out.append(dict(model="e4", variant="yamabuki", units=8, edge=e, s=s, dir=-1, auto=False, service="たにがわ"))
     e, s = O.st["越後湯沢 Dn"]

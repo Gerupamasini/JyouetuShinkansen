@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { Network } from "./network.js";
 import { Train } from "./train.js";
 import { overlap, relocate } from "./relocate.js";
-import { VEHICLES, fits } from "./vehicles.js";
+import { VEHICLES, fits, pairUnits } from "./vehicles.js";
 import { Ground, realTerrain } from "./ground.js";
 import { loadKit, loadGLTF } from "./kit.js";
 import { TrackView } from "./track-view.js";
@@ -155,7 +155,7 @@ export class World {
     const def = VEHICLES[d.model], edge = this.net.edges.get(d.edge);
     if (!def || !edge) return "線路の上に置いてください";
     if (!fits(def, edge.kind)) return `${def.name}は${def.gauge === "narrow" ? "在来線（狭軌）" : "新幹線（標準軌）"}の線路にだけ置けます`;
-    const units = def.units.includes(d.units) ? d.units : def.defaultUnits;
+    const units = def.unitsOf?.[d.variant] ?? (def.units.includes(d.units) ? d.units : def.defaultUnits);
     const t = new Train(this.net, def, { model: d.model, variant: d.variant, units, edge, s: d.s, dir: d.dir || 1, shuttle: Boolean(d.shuttle), service: d.service, pass: d.pass });
     t.signals = this.signals;
     if (!t.fitsTrack()) return "線路の長さが足りません";
@@ -178,9 +178,9 @@ export class World {
     return t;
   }
 
-  /** 形式ごとの塗装の一覧。両数だけが違うモデル（layout つき）は除く */
+  /** 形式ごとの塗装の一覧。両数だけが違うモデル（E4 系 16 両）は除く */
   variantsOf(model) {
-    return (this.catalog.models.find((m) => m.id === model)?.variants || []).filter((v) => !v.layout);
+    return (this.catalog.models.find((m) => m.id === model)?.variants || []).filter((v) => !v.layout || VEHICLES[model].unitsOf);
   }
 
   /** 塗装 p・両数 units の表示。両数ごとに別の GLB がある形式では、その両数のものを使う */
@@ -202,7 +202,7 @@ export class World {
    * 読んでいる間は t.want に替える先が入る。替えたら true、途中で別の指定に替わったら false、置けないときは理由の文字列を返す
    */
   async change(t, d) {
-    const now = { variant: t.variant, units: t.units }, want = { ...(t.want || now), ...d };
+    const now = { variant: t.variant, units: t.units }, want = pairUnits(t.def, { ...(t.want || now), ...d }, d);
     t.want = null; // 読んでいる途中のものは取りやめる
     const p = this.variantsOf(t.model).find((q) => q.key === want.variant);
     if (!p || (want.variant === now.variant && want.units === now.units)) return false;
