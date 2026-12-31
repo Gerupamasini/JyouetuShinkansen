@@ -43,33 +43,8 @@ def build(variant, lod=0):
         o.location, o.rotation_euler, o.scale, o.parent = loc, (0, 0, rot), scale, root
         return o
 
-    if variant == "viaduct":                                   # 複線 20 m
-        do, di = V.deck_outer("DeckOuter", tmp, m, lod), V.deck_inner("DeckInner", tmp, m, lod)
-        co, ci = V.cap("CapOuter", tmp, m, S.DECK["beam_y"] + .40, lod), V.cap("CapInner", tmp, m, S.PAIR / 2, lod)
-        cl, ft = V.column("Column", tmp, m, lod), V.footing("Footing", tmp, m, lod)
-        root["column_y"], root["cap_bottom"], root["pier_pitch"], root["edge"] = S.DECK["beam_y"], S.DECK["slab"] + S.PIER["cap_h"], S.PIER["pitch"], S.DECK["edge"]
-        h, zc = 7.0, S.DECK["slab"] + S.PIER["cap_h"]
-        for s in (1, -1):
-            rot, yc = (0, S.PAIR / 2) if s > 0 else (PI, -S.PAIR / 2)
-            for i in range(8):
-                x = -10 + i * S.MODULE if s > 0 else 10 - i * S.MODULE
-                put(do, (x, yc, 0), rot)
-                put(di, (-x, yc, 0), rot + PI)
-            for x in (-7.5, 2.5):
-                put(co, (x, yc, 0), rot)
-                put(ci, (x, yc, 0), rot + PI)
-                put(cl, (x, yc + s * S.DECK["beam_y"], -zc), 0, (1, 1, h - zc))
-                put(ft, (x, yc + s * S.DECK["beam_y"], -h), 0)
-        # 長い径間の橋（1 線分の見本）
-        gi, wa, hd = V.girder("Girder", tmp, m, lod), V.wall("PierWall", tmp, m, lod), V.head("PierHead", tmp, m, lod)
-        g, w = S.GIRDER, S.WALL
-        root["girder"], root["girder_pitch"], root["wall_top"], root["wall_y"] = S.DECK["slab"] + g["h"], g["pitch"], S.DECK["slab"] + g["h"] + w["head_h"], w["y"]
-        for rot in (0, PI):
-            for i in range(4):
-                put(gi, (20 + i * S.MODULE if not rot else 30 - i * S.MODULE, 0, 0), rot)
-                put(do, (20 + i * S.MODULE if not rot else 30 - i * S.MODULE, 0, 0), rot)
-            put(hd, (25, 0, 0), rot)
-            put(wa, (25, 0, -root["wall_top"]), rot, (1, 1, 6.0))
+    if variant == "viaduct":
+        viaduct(root, V.parts(tmp, m, lod), put)
     elif variant == "catenary":
         a, b = K.mast("MastPull", tmp, m, 1, lod), K.mast("MastPush", tmp, m, -1, lod)
         q = S.MAST
@@ -121,6 +96,84 @@ def build(variant, lod=0):
     bpy.data.collections.remove(tmp)
     bpy.context.view_layer.update()
     return root
+
+
+def viaduct(root, k, put):
+    """見本: 手前から標準ラーメン・桁・箱桁（アーチの骨つき）の複線を 20 m ずつ。防音壁は種類を替えて並べる。"""
+    D, B, P, G, W, F = S.DECK, S.BEAM, S.PIER, S.GIRDER, S.WALL, S.FENCE
+    root["edge"], root["slab"], root["unit"] = D["edge"], D["slab"], S.UNIT
+    root["beam_y"], root["beam_h"], root["pier_pitch"], root["cap_mid"], root["lap"] = B["y"], B["h"], P["pitch"], P["cap_mid"], B["lap"]
+    root["tie"], root["ibeam_y"], root["wall_y"], root["head_h"], root["tee_h"] = P["tie"][1], S.IBEAM["y"], W["y"], W["head_h"], W["tee_h"]
+    root["fence_in"], root["fence_top"], root["fence_low"], root["curb"], root["fence_raised"] = F["inner"], F["high"], F["low"], D["curb"], F["top"]
+    M, H, PY = S.MODULE, 9.0, S.PAIR / 2
+    walls = {0: (("Fence_h",), ("Fence_w", "Fence_c")), 1: (("Fence_l",), ("Fence_w", "Fence_a")), 2: (("Fence_w",), ("Fence_h", "Fence_k"))}
+
+    def half(x0, s, outer, inner=(), dz=0.0, sz=1.0, n=8):
+        """曲げる部品を片側 n 個。s: +1 左の線路、-1 右の線路"""
+        for i in range(n):
+            x = x0 + i * M
+            for q, turn in ((outer, s < 0), (inner, s > 0)):
+                for name in q:
+                    put(k[name], (x + M if turn else x, s * PY, dz), PI if turn else 0, (1, 1, sz))
+
+    def at(name, x, s, z, inner=False, y=0.0, sc=(1, 1, 1)):
+        t = (s < 0) != inner
+        put(k[name], (x, s * PY + (-y if t else y), z), PI if t else 0, sc)
+
+    def stack(x, s, names, z0, z1, y=0.0):
+        n = max(1, round((z0 - z1) / S.UNIT))
+        h = (z0 - z1) / n
+        for name, inner in names:
+            for i in range(n):
+                at(name, x, s, z0 - i * h, inner, y, (1, 1, h / S.UNIT))
+
+    for s in (1, -1):
+        for j, x0 in enumerate((0.0, 26.0, 52.0)):
+            half(x0, s, ("DeckOuter",), ("DeckInner",))
+            half(x0, s, walls[j][s < 0])
+            for x in (x0, x0 + 20):
+                at("FencePost", x, s, D["curb"], sc=(1, 1, F["high"] - D["curb"]))
+        # 標準ラーメン（柱の片方は鋼板巻き。まん中に調整桁の切れ目）
+        half(0, s, ("Beam",))
+        half(0, s, ("SnowPipe",))
+        for x in (2.5, 7.5, 12.5, 17.5):
+            at("SnowHead", x, s, 0)
+        for x, col in ((3.7, "Column"), (16.3, "ColumnJacket")):
+            at("CapOuter", x, s, 0)
+            at("CapInner", x, s, 0, True)
+            at("Haunch", x, s, 0)
+            stack(x, s, ((col, False),), -B["h"], -H, B["y"])
+            at("Footing", x, s, -H, y=B["y"])
+        for x, g in ((3.7 + B["lap"], "GerberA"), (16.3 - B["lap"], "GerberB")):
+            at(g if s > 0 else {"GerberA": "GerberB", "GerberB": "GerberA"}[g], x, s, 0)
+        at("DrainHead", 3.7, s, 0)
+        stack(3.7, s, (("Drain", False),), -D["slab"] - P["cap_h"], -H)
+        # 桁
+        h = 1.9
+        for y in (S.IBEAM["y"], -S.IBEAM["y"]):
+            for i in range(8):
+                put(k["IBeam"], (26 + i * M + (M if s < 0 else 0), s * (PY + y), -D["slab"]), 0 if s > 0 else PI, (1, 1, h))
+        for x in (27, 36, 45):
+            for inner, w in ((False, S.IBEAM["y"]), (True, PY)):
+                at("Diaphragm", x, s, -D["slab"], inner, sc=(1, w, h))
+        z = -D["slab"] - h - .16
+        for y in (S.IBEAM["y"], -S.IBEAM["y"]):
+            put(k["Bearing"], (36, s * (PY + y), z))
+        at("TeeOuter", 36, s, z)
+        at("TeeInner", 36, s, z, True)
+        stack(36, s, (("WallOuter", False), ("WallInner", True)), z - W["tee_h"], -H)
+        # 箱桁と、その下にアーチの骨
+        h = 2.6
+        half(52, s, ("BoxOuter",), ("BoxInner",), -D["slab"], h)
+        z = -D["slab"] - h - .16
+        put(k["Bearing"], (62, s * (PY + .5), z))
+        at("HeadOuter", 62, s, z)
+        at("HeadInner", 62, s, z, True)
+        stack(62, s, (("WallOuter", False), ("WallInner", True)), z - W["head_h"], -H)
+        half(78, s, ("RibOuter",), ("RibInner",), -H + 2, 1.3, 2)
+    at("TieBeam", 90, 1, -H + 3, y=0)
+    at("TieCross", 95, 1, -H + 3)
+    at("Seat", 97, 1, -H + 2)
 
 
 def stats(root):
