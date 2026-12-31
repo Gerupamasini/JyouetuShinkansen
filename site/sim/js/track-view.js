@@ -6,6 +6,7 @@ import { Builder, disposeGroup, frameAt, frameMatrix } from "./kit.js";
 import { FORMATION, PLATFORM_EDGE, PLATFORM_TOP, PLATFORM_WIDTH, inTunnel, natural, structureAt, structures } from "./ground.js";
 import { KINDS, deckAt } from "./network.js";
 import { buildTurnout, layout, zones } from "./turnout.js";
+import { buildViaduct } from "./viaduct.js";
 
 const PIECE = 80;
 const MAST_PITCH = 50;
@@ -263,8 +264,7 @@ export class TrackView {
     const V = this.kits.viaduct, T = this.kits.tunnel;
     const VP = lod === 0 ? V.parts : V.lod, TP = lod === 0 ? T.parts : T.lod;
     const pair = e.pair; // 相手の線路がいる側（+1 右）
-    const m = new THREE.Matrix4();
-    // 床版の端までの幅。-1 は高欄のある端
+    // 床版の端までの幅。-1 は防音壁のある端
     const wide = (s, side) => {
       if (e.deck && s >= e.deck[0][0] && s <= e.deck[e.deck.length - 1][0]) return deckAt(e, s)[side < 0 ? 0 : 1];
       const st = p.stations.find((t) => !t.own && t.side === side && Math.abs(s - t.s) < t.len / 2 + 2);
@@ -273,87 +273,40 @@ export class TrackView {
     for (const q of structures(e)) {
       if ((q.type !== "viaduct" && q.type !== "tunnel") || q.s1 <= p.s0 || q.s0 >= p.s1) continue;
       const a = Math.max(q.s0, p.s0), c = Math.min(q.s1, p.s1);
+      if (q.type === "viaduct") {
+        const pitch = V.extras.pier_pitch, columns = this._piers(e, a, Math.min(q.s1, c + pitch * 1.5), pitch);
+        buildViaduct(b, V, this.ground, { e, q, a, c, lod, wide, columns, blocked: (f) => this._blocked(e, f) });
+        continue;
+      }
       const M = 2.5, n = Math.max(1, Math.round((c - a) / (lod === 2 ? 10 : M))), l = (c - a) / n;
-      const span = q.type === "viaduct" && e.spans?.length ? (s) => e.spans.find(([u, v]) => s > u && s < v) : () => null;
       for (let i = 0; i < n; i++) {
-        const s = a + i * l, sx = l / M;
-        const fr = (x) => frameAt(e.path, s + x, false, q.type === "viaduct" ? -F : 0);
-        const long = span(s + l / 2);
+        const fr = (x) => frameAt(e.path, a + i * l + x, false);
         for (const side of [-1, 1]) {
-          const opt = { sx, turn: side > 0, len: M };
-          if (q.type === "viaduct") {
-            const mid = wide(s + l / 2, side);
-            if (mid < 0) b.bend(VP.DeckOuter, fr, opt);
-            else if (mid > 0.02) {
-              // 幅の変わる所は、両端の幅で台形にする
-              const w0 = wide(s + 0.01, side), w1 = wide(s + l - 0.01, side), u0 = w0 < 0 ? mid : w0, u1 = w1 < 0 ? mid : w1;
-              if (Math.abs(u1 - u0) < 0.01) b.bend(VP.DeckInner, fr, { ...opt, sz: mid / 2.15 });
-              else b.bend(VP.DeckInner, (x) => Object.assign(fr(x), { w: (u0 + ((u1 - u0) * x) / l) / 2.15 }), { ...opt, adjust: (v, f) => (v[2] *= f.w) });
-            }
-            if (long) b.bend(VP.Girder, fr, opt);
-          } else {
-            if (!pair) b.bend(TP.Lining, fr, opt);
-            else if (side !== pair) b.bend(TP.LiningPair, fr, opt);
-            // 床（地面は山の上にあるので、床版で受ける）
-            b.bend(VP.DeckInner, fr, { ...opt, dy: -F, sz: side === pair ? 1 : 2.75 / 2.15 });
-          }
+          const opt = { sx: l / M, turn: side > 0, len: M };
+          if (!pair) b.bend(TP.Lining, fr, opt);
+          else if (side !== pair) b.bend(TP.LiningPair, fr, opt);
+          // 床（地面は山の上にあるので、床版で受ける）
+          b.bend(VP.DeckInner, fr, { ...opt, dy: -F, sz: side === pair ? 1 : 2.75 / 2.15 });
         }
       }
-      if (q.type === "viaduct") {
-        for (const s of this._piers(e, a, c, V.extras.pier_pitch)) {
-          if (span(s)) continue;
-          const f = upright(frameAt(e.path, s, false, -F));
-          if (this._blocked(e, f)) continue;
-          const w = [wide(s, -1), wide(s, 1)];
-          const col = (z, turn) => {
-            const h = f[1] - V.extras.cap_bottom - this.ground.height(f[0] + f[9] * z, f[2] + f[11] * z);
-            if (h > 0.2) b.put(VP.Column, frameMatrix(f, b.origin, 0, -V.extras.cap_bottom, z, { turn, sy: h + 0.4 }, m));
-          };
-          if (w[0] >= 0 && w[1] >= 0 && w[0] + w[1] > 2) col(0, false); // 両側とも床版が続く線路は、真下に柱
-          for (const side of [-1, 1]) {
-            const turn = side > 0, x = w[turn ? 1 : 0];
-            if (x < 0) {
-              b.put(VP.CapOuter, frameMatrix(f, b.origin, 0, 0, 0, { turn }, m));
-              col(side * V.extras.column_y, turn);
-            } else if (x > 0.05) {
-              b.put(VP.CapInner, frameMatrix(f, b.origin, 0, 0, 0, { turn, sz: x / 2.15 }, m));
-              if (x > 3.2 && (turn || !e.deck)) col(side * (x - 0.5), turn); // 広い床版（ホームの下）の中ほど
-            }
-          }
-        }
-        // 長い径間: 決められた位置に、壁の橋脚
-        for (const [, , at] of e.spans || []) {
-          for (const s of at) {
-            if (s < a || s >= c) continue;
-            const f = upright(frameAt(e.path, s, false, -F)), top = V.extras.wall_top;
-            const h = f[1] - top - this.ground.height(f[0], f[2]);
-            for (const side of [-1, 1]) {
-              const x = wide(s, side), turn = side > 0;
-              b.put(VP.PierHead, frameMatrix(f, b.origin, 0, 0, 0, { turn, sz: x < 0 ? 1 : x / 3.1 }, m));
-              if (h > 0.2) b.put(VP.PierWall, frameMatrix(f, b.origin, 0, -top, 0, { turn, sy: h + 1.5, sz: x < 0 ? 1 : x / 2.3 }, m));
-            }
-          }
-        }
-      } else {
-        // 坑門。この線路の途中で始まる・終わるところだけ
-        for (const [s, d] of [[q.s0, 1], [q.s1, -1]]) {
-          if (s < p.s0 - 1e-6 || s >= p.s1 || s < 0.01 || s > e.length - 0.01) continue;
-          const f = (x) => frameAt(e.path, s + x, false);
-          const part = pair ? TP.PortalPair : TP.Portal, L = 1.5;
-          for (const side of [-1, 1]) {
-            // 坑口の手前まで床版を延ばし、地面との継ぎ目をふさぐ
-            b.bend(VP.DeckInner, (x) => f(d > 0 ? x - L : x), { sx: L / 2.5, turn: side > 0, len: 2.5, dy: -F, sz: 1 });
-            if (side === pair) continue;
-            const turn = d < 0;
-            // d > 0 で左半分ならそのまま。右半分は左右を裏返す
-            b.bend(part, turn ? (x) => f(x) : f, { turn, len: 0, mirror: (side > 0) !== turn });
-          }
+      // 坑門。この線路の途中で始まる・終わるところだけ
+      for (const [s, d] of [[q.s0, 1], [q.s1, -1]]) {
+        if (s < p.s0 - 1e-6 || s >= p.s1 || s < 0.01 || s > e.length - 0.01) continue;
+        const f = (x) => frameAt(e.path, s + x, false);
+        const part = pair ? TP.PortalPair : TP.Portal, L = 1.5;
+        for (const side of [-1, 1]) {
+          // 坑口の手前まで床版を延ばし、地面との継ぎ目をふさぐ
+          b.bend(VP.DeckInner, (x) => f(d > 0 ? x - L : x), { sx: L / 2.5, turn: side > 0, len: 2.5, dy: -F, sz: 1 });
+          if (side === pair) continue;
+          const turn = d < 0;
+          // d > 0 で左半分ならそのまま。右半分は左右を裏返す
+          b.bend(part, turn ? (x) => f(x) : f, { turn, len: 0, mirror: (side > 0) !== turn });
         }
       }
     }
   }
 
-  /** 橋脚の位置。並んで走る線路どうしで横にそろうよう、線路の距離ではなく、決まった向きの物差しの目盛りに置く */
+  /** 橋脚の位置 [{s, k: 目盛りの番号, d: 番号の進む向き}]。並んで走る線路どうしで横にそろうよう、線路の距離ではなく、決まった向きの物差しの目盛りに置く */
   _piers(e, a, c, pitch) {
     const o = {}, out = [];
     const th = Math.round(e.path.at((a + c) / 2, o).th / (Math.PI / 18)) * (Math.PI / 18), cx = Math.cos(th), cz = Math.sin(th);
@@ -362,7 +315,7 @@ export class TrackView {
     for (let k = d > 0 ? Math.ceil(p0) : Math.floor(p0); d > 0 ? k < p1 : k > p1; k += d) {
       let s = a + ((c - a) * (k - p0)) / (p1 - p0);
       for (let i = 0; i < 3; i++) s += (k - at(s)) * pitch * d;
-      if (s >= a && s < c) out.push(s);
+      if (s >= a && s < c) out.push({ s, k, d });
     }
     return out;
   }
@@ -635,14 +588,4 @@ export class TrackView {
     this.faces.set(k, m);
     return m;
   }
-}
-
-/** 上の向きを鉛直に直す（橋脚・柱） */
-function upright(f) {
-  const l = Math.hypot(f[3], f[5]) || 1;
-  f[3] /= l;
-  f[5] /= l;
-  f[4] = f[6] = f[8] = 0;
-  f[7] = 1;
-  return f;
 }

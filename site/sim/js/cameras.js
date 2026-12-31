@@ -1,8 +1,9 @@
 // カメラ: 運転台・追跡・沿線・客室・自由
 import * as THREE from "three";
 import { MapControls } from "three/addons/controls/MapControls.js";
+import { wallTop } from "./bridge.js";
 import { clamp } from "./curve.js";
-import { inTunnel, structureAt } from "./ground.js";
+import { FORMATION, inTunnel, structureAt } from "./ground.js";
 
 export const MODES = { cab: "運転台", chase: "追跡", side: "沿線", seat: "客室", free: "自由" };
 
@@ -227,7 +228,8 @@ export class Cameras {
         if (!t.route.reach(u)) break;
         t.route.frame(u, F);
         const loc = t.route.locate(u);
-        if (inTunnel(structureAt(F.edge, loc.s).type)) {
+        const type = structureAt(F.edge, loc.s).type;
+        if (inTunnel(type)) {
           // 外へ出る所がないときは、トンネルの壁ぎわに立つ（複線では、相手の線路の向こう）
           const o = F.edge.pair ? F.edge.pair * loc.dir * 6.6 : 2.4;
           tube ||= { p: new THREE.Vector3(F.x - Math.sin(F.th) * o, F.y + 1.9, F.z + Math.cos(F.th) * o) };
@@ -237,10 +239,16 @@ export class Cameras {
         const side = F.edge.pair ? -F.edge.pair * loc.dir : i % 2 ? 1 : -1;
         const off = 9 + (i % 5) * 4.5;
         const x = F.x - Math.sin(F.th) * side * off, z = F.z + Math.cos(F.th) * side * off;
-        const g = world.ground.height(x, z), y = Math.max(g + 1.7, Math.min(F.y + 2.4, g + 14));
-        const score = Math.abs(y - F.y - 1.5) + (g > F.y + 3 ? 30 : 0);
+        const g = world.ground.height(x, z);
+        let y = Math.max(g + 1.7, Math.min(F.y + 2.4, g + 14)), score = Math.abs(y - F.y - 1.5) + (g > F.y + 3 ? 30 : 0);
+        if (type === "viaduct") {
+          // 高架橋では、防音壁の上から車体の窓の下（レール面から 1.2 m）まで見える高さに上がる。近くて壁の低い所を選ぶ
+          const top = wallTop(F.edge, loc.s, side * loc.dir, world.tracks.kits.viaduct.extras) - FORMATION[F.edge.kind];
+          y = Math.max(y, F.y + clamp(1.2 + ((top - 1.2) * (off - 1.7)) / 1.7, 2.4, 8));
+          score = Math.abs(y - F.y - 1.5) + (g > y - 1 ? 30 : 0);
+        }
         if (!best || score < best.score) best = { score, p: new THREE.Vector3(x, y, z) };
-        if (score < 2) break;
+        if (score < 2 || (type === "viaduct" && score < 4)) break;
       }
       t.route.trim(t.u - t.half, t.u + t.half);
       best ||= tube;
