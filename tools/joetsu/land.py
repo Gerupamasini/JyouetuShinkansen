@@ -2,10 +2,10 @@
 """地形・土地利用・空中写真のデータを作り、site/sim/routes/joetsu/ に書く。
 
   python3 tools/joetsu/land.py               枚数だけ数える
-  python3 tools/joetsu/land.py tone          写真の色かぶりを、町の中の灰色から測る（CACHE/tone.json）
+  python3 tools/joetsu/land.py tone [new]    写真の色かぶりを、町の中の灰色から測る（CACHE/tone.json）。new は、まだない写真のまわりだけ
   python3 tools/joetsu/land.py photo [段] [new]  空中写真のタイル（photo/<大きさ>/<i>_<j>.webp）
-  python3 tools/joetsu/land.py far           広い範囲の粗い標高・土地利用（land/f_<i>_<j>.bin.gz）
-  python3 tools/joetsu/land.py near          線路のまわりの細かい標高・土地利用（land/n_<i>_<j>.bin.gz）。先に photo を作っておく
+  python3 tools/joetsu/land.py far [new]     広い範囲の粗い標高・土地利用（land/f_<i>_<j>.bin.gz）
+  python3 tools/joetsu/land.py near [new]    線路のまわりの細かい標高・土地利用（land/n_<i>_<j>.bin.gz）。先に photo を作っておく。new は、中のタイルの組が変わるシートだけ
   python3 tools/joetsu/land.py index         land.json（一覧）。最後に作る
 
 世界座標の正方形タイルに切って持つ。i = floor(x / 大きさ)、j = floor(z / 大きさ)。標高と土地利用は、いくつかのタイルをまとめたシートにして、
@@ -44,7 +44,8 @@ STATIONS = {k: v for k, v in TRACKS["center"].items()}
 def line(k, step=40.0):
     """線 k の点 [(線での距離, x, z)]。"""
     a = np.array(TRACKS["lines"][k])[:, :3]
-    s = np.arange(a[0, 0], a[-1, 0], step)
+    first = (SOUTH - TRACKS["base"]["D"]) % step if k == "D" else a[0, 0]    # 目盛りを大宮の南の端にそろえる（南へ延ばしても、北のタイルの組が変わらない）
+    s = np.arange(first, a[-1, 0], step)
     return np.c_[s, np.interp(s, a[:, 0], a[:, 1]), np.interp(s, a[:, 0], a[:, 2])]
 
 
@@ -59,6 +60,10 @@ def ways(names):
     return np.concatenate([line(k)[:, 1:] for k in names])
 
 
+UNDER = ("tunnel", "box")
+SOUTH = -152709.18466550286                              # 大宮の構内の南の端。ここから南が東京〜大宮
+
+
 def structure():
     b = TRACKS["base"]["D"]
     return [(q[0] + b, q[1] + b, q[2]) for q in TRACKS["structure"]["D"]]
@@ -67,15 +72,16 @@ def structure():
 def ranges():
     """下り線の範囲: 明かり区間、盛土・切土、坑口。"""
     st = structure()
-    open_ = [(a - 60, b + 60) for a, b, k in st if k != "tunnel"]
-    earth = [(a - 40, b + 40) for a, b, k in st if k == "earth"]
+    open_ = [(a - 60, b + 60) for a, b, k in st if k not in UNDER and b > SOUTH]
+    open_.append((TRACKS["base"]["D"] - 60, SOUTH))      # 東京〜大宮は、トンネルの上の街も作る
+    earth = [(a - 40, b + 40) for a, b, k in st if k in ("earth", "wall")]
     mouth = [(p - 90, p + 90) for a, b, k in st if k == "tunnel" for p in (a, b)]
     return open_, earth, mouth
 
 
 OPEN = [(-520, 1760), (6120, 6390), (10380, 10620), (11150, 11520), (13880, 14070), (25150, 30800)]
 YZ = ["G1", "G2", "W1", "E1", "m1", "m2", "m3"]
-SIDE = ["KD", "KU", "Us", "B1", "HD", "Dy", "Uy"]
+SIDE = ["KD", "KU", "Us", "B1", "HD", "Dy", "Uy", "T20"]
 
 
 def cover_tiles(size, pts, reach):
@@ -230,6 +236,17 @@ def near_sheet(q):
     return write(f"n_{i}_{j}", head, blobs)
 
 
+def differs(q):
+    """細かいシートのファイルが、まだないか、中のタイルの組が違うか。"""
+    (i, j), s = q
+    p = os.path.join(OUT, "land", f"n_{i}_{j}.bin.gz")
+    if not os.path.exists(p):
+        return True
+    b = gzip.decompress(open(p, "rb").read())
+    head = json.loads(b[4:4 + struct.unpack("<I", b[:4])[0]])
+    return [q[:3] for q in head["h"]] != [list(q) for q in s["h"]] or head["c"] != [list(q) for q in s["c"]]
+
+
 def run(name, f, items, n=4):
     size, done = 0, 0
     with ProcessPoolExecutor(n) as ex:
@@ -263,9 +280,19 @@ def tone_one(k):
     return [*map(int, k), int(m.sum()), *([float(v) for v in im[m].mean(0)] if m.any() else [0, 0, 0])]
 
 
-def tone():
+def missing(n):
+    """まだない写真のタイル。"""
+    d = os.path.join(OUT, "photo", str(PHOTOS[n]["size"]))
+    return [k for k in sets()["photo"][n] if not os.path.exists(os.path.join(d, f"{k[0]}_{k[1]}.webp"))]
+
+
+def tone(new=False):
+    todo = sets()["photo"][0]
+    if new:
+        m = np.array(missing(0))
+        todo = [k for k in todo if np.hypot(*(m - k).T).min() < 6]
     with ProcessPoolExecutor(4) as ex:
-        r = list(ex.map(tone_one, sets()["photo"][0], chunksize=4))
+        r = list(ex.map(tone_one, todo, chunksize=4))
     json.dump(r, open(os.path.join(geo.CACHE, "tone.json"), "w"))
     print("色", len(r))
 
@@ -330,14 +357,13 @@ if __name__ == "__main__":
         s = sets()
         print("標高", [len(q) for q in s["h"]], "写真", [len(q) for q in s["photo"]], "シート", len(near_sheets()))
     if "tone" in a:
-        tone()
+        tone("new" in a)
     if "photo" in a:                             # new をつけると、まだない分だけ
         for n in [int(v) for v in a if v.isdigit()] or range(len(PHOTOS)):
-            d = os.path.join(OUT, "photo", str(PHOTOS[n]["size"]))
-            run(f"写真 {PHOTOS[n]['size']}", photo_one, [(n, k) for k in sets()["photo"][n] if "new" not in a or not os.path.exists(os.path.join(d, f"{k[0]}_{k[1]}.webp"))])
+            run(f"写真 {PHOTOS[n]['size']}", photo_one, [(n, k) for k in (missing(n) if "new" in a else sets()["photo"][n])])
     if "far" in a:
-        run("粗いシート", far_sheet, sets()["h"][0])
+        run("粗いシート", far_sheet, [k for k in sets()["h"][0] if "new" not in a or not os.path.exists(os.path.join(OUT, "land", f"f_{k[0]}_{k[1]}.bin.gz"))])
     if "near" in a:
-        run("細かいシート", near_sheet, sorted(near_sheets().items()))
+        run("細かいシート", near_sheet, [q for q in sorted(near_sheets().items()) if "new" not in a or differs(q)])
     if "index" in a:
         index()

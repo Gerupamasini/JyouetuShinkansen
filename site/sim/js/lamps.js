@@ -197,10 +197,13 @@ const V = new THREE.Vector3(), P = new THREE.Vector3(), D = new THREE.Vector3();
 
 /** トンネルの中の光: カメラが入ると暗さに合わせてまわりの光を弱め、いちばん近い列車の前照灯で前を照らす */
 export class TunnelLight {
-  constructor(scene, ground) {
+  /** halls: 照明のある地下の駅 [{x, y, z, r（半径）}] */
+  constructor(scene, ground, halls = []) {
     this.scene = scene;
     this.ground = ground;
+    this.halls = halls;
     this.dark = 0;
+    this.lit = 0; // 駅の照明の明るさ
     this.last = null;
     // 灯を出し入れすると材質の作り直しで止まるので、いつも置いておき、強さだけを変える
     this.light = new THREE.SpotLight(0xfff0d6, 0, 420, 0.62, 1, 0.45);
@@ -218,8 +221,10 @@ export class TunnelLight {
     const dt = Math.min(0.1, (now - (this.at ?? now)) / 1000), goal = this.under(cam) ? 1 : 0;
     this.at = now;
     this.last = (this.last || new THREE.Vector3()).copy(cam);
+    const hall = goal && this.halls.some((h) => Math.abs(cam.y - h.y) < 30 && Math.hypot(cam.x - h.x, cam.z - h.z) < h.r) ? 1 : 0;
     this.dark = jump ? goal : this.dark + (goal - this.dark) * (1 - Math.exp(-dt * 3.5));
-    this.scene.environmentIntensity = 1 - (saloon ? 0.3 : 0.7) * this.dark;
+    this.lit = jump ? hall : this.lit + (hall - this.lit) * (1 - Math.exp(-dt * 3.5));
+    this.scene.environmentIntensity = 1 - (saloon ? 0.3 : 0.7 - 0.35 * this.lit) * this.dark;
 
     let best = null, near = 900;
     for (const w of views) {

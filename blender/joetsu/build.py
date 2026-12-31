@@ -15,10 +15,19 @@ import viaduct              # noqa: E402
 from stations_spec import STATIONS  # noqa: E402
 
 
+SOUTH = ["tokyo", "tokyo_west", "tokyo_maru", "tokyo_east", "cut_s", "ueno", "cut_n"]
+
+
 def module(key):
     import importlib
     if key in ("yuzawa", "yuzawa_east", "gala", "urasa"):
         return importlib.import_module(key).build
+    if key.startswith("tokyo"):
+        import tokyo
+        return lambda lod: tokyo.build(key, lod)
+    if key in ("ueno", "cut_s", "cut_n"):
+        import ueno
+        return lambda lod: ueno.build(key, lod)
     if key in STATIONS:
         import stations
         return lambda lod: stations.build(key, lod)
@@ -30,7 +39,7 @@ def module(key):
 
 def keys():
     import town
-    return ["yuzawa", "yuzawa_east", "gala", "urasa", *STATIONS, *viaduct.keys(), *town.keys()]
+    return [*SOUTH, "yuzawa", "yuzawa_east", "gala", "urasa", *STATIONS, *viaduct.keys(), *town.keys()]
 
 
 def build(key, lod=0):

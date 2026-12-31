@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """沿線の建物（越後湯沢〜浦佐の街並みを除く）: 輪郭を、向きのある長方形に分けて書く。形は blender/building の部品を並べて作る。
 
-  python3 tools/joetsu/city.py        先に land.py の photo を作っておく
+  python3 tools/joetsu/city.py [tokyo]    先に land.py の photo を作っておく。tokyo: 大宮の南〜東京だけを作り、北のタイルはそのまま残す
 
 輪郭と種類は国土地理院のベクトルタイル（experimental_bvmap、2500 レベル）、階数は OpenStreetMap（駅のまわり）、屋根の色は空中写真から拾う。
 階数の分からない建物の高さは、種類と広さから決めた推定。
 出力: site/sim/routes/joetsu/city/<i>_<j>.bin.gz（1024 m 四方。読む側は site/sim/js/city.js）と、一覧 city.json
 """
+import functools
 import gzip
 import json
 import os
@@ -15,9 +16,10 @@ from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 from PIL import Image
+from scipy.spatial import cKDTree
 from shapely import STRtree, contains_xy, prepare
 from shapely.geometry import LineString, Polygon, box
-from shapely.ops import unary_union
+from shapely.ops import polygonize, unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -26,23 +28,28 @@ import land         # noqa: E402
 import town         # noqa: E402
 
 OUT = os.path.join(land.OUT, "city")
+DECK = os.path.join(HERE, "../../blender/joetsu/data/tokyo.json")
 CELL = 1024
 REACH = 520                                       # 線路から何 m までを作るか
 CLEAR = 9.5                                       # 線路の中心からこれより近い建物は作らない（高架の下・ホーム）
 # 専用のモデルを作る駅の範囲: (下り線の距離の始め, 終わり, 右への距離の始め, 終わり)
-SKIP = [(-151485, -151055, -6, 58), (-114885, -114465, -16, 60), (-93780, -93318, -16, 62), (-74130, -73718, -19, 24), (-32405, -31965, -16, 22),
+SKIP = [(-182812, -182380, -172, 84), (-182812, -182576, 84, 112), (-151485, -151055, -6, 58), (-114885, -114465, -16, 60), (-93780, -93318, -16, 62), (-74130, -73718, -19, 24), (-32405, -31965, -16, 22),
         (62417, 62873, -28, 19), (85840, 86290, -15, 30), (118005, 118442, -42, 22)]
+DOWNTOWN = 132500                                 # これより南（日暮里〜東京）は、階数の分からない建物も中層とみなす
 # 種類
 HOUSE, HIP, RC, OFFICE, SHED, CANOPY = range(6)
 WALLS = {HOUSE: 6, HIP: 6, RC: 6, OFFICE: 4, SHED: 4, CANOPY: 1}    # 外壁の色の数（blender/building/spec.py の PALETTE）
 
 
+@functools.cache
 def levels():
     """OpenStreetMap の階数・高さ: (輪郭, 階数)"""
     out = []
-    for n in ("omiya", "kumagaya", "honjo", "takasaki", "jomo", "nagaoka", "tsubame", "niigata"):
-        d = json.load(open(os.path.join(geo.CACHE, "osm", f"st_{n}.json")))["elements"]
+    for f in ("lv_tokyo", "tokyo", "omiya", "kumagaya", "honjo", "takasaki", "jomo", "nagaoka", "tsubame", "niigata"):
+        d = json.load(open(os.path.join(geo.CACHE, "osm", f if f[:3] == "lv_" else f"st_{f}") + ".json"))["elements"]
         node = {e["id"]: (e["lat"], e["lon"]) for e in d if e["type"] == "node" and "lat" in e}
+        way = {e["id"]: e for e in d if e["type"] == "way"}
+        pts = lambda e: [(g["lat"], g["lon"]) for g in e["geometry"] if g] if e.get("geometry") else [node[i] for i in e.get("nodes", []) if i in node]
         for e in d:
             t = e.get("tags", {})
             if "building" not in t:
@@ -51,12 +58,22 @@ def levels():
                 n = float(t["building:levels"]) if t.get("building:levels") else float(t["height"].split()[0]) / 3.3 if t.get("height") else 0
             except ValueError:
                 continue
-            q = [(g["lat"], g["lon"]) for g in e["geometry"]] if e.get("geometry") else [node[i] for i in e.get("nodes", []) if i in node]
-            if n and len(q) > 3:
-                q = np.array(q)
-                g = Polygon(np.c_[geo.world(q[:, 0], q[:, 1])]).buffer(0)
-                if g.area > 10:
-                    out.append((g, n))
+            if "tokyo" in f and t.get("height"):           # 都心の高い建物は、階の高さがまちまちなので、高さが分かればそれを使う
+                try:
+                    n = float(t["height"].split()[0]) / 3.2
+                except ValueError:
+                    pass
+            if e["type"] == "relation":                    # 外周が何本かの線に分かれているものは、つないで輪にする
+                w = [pts(m if m.get("geometry") else way.get(m["ref"], {})) for m in e.get("members", []) if m.get("role") == "outer"]
+                L = [np.array(g.exterior.coords) for g in polygonize(unary_union([LineString(q) for q in w if len(q) > 1]))]
+            else:
+                L = [pts(e)]
+            for q in L:
+                if n and len(q) > 3:
+                    q = np.array(q)
+                    g = Polygon(np.c_[geo.world(q[:, 0], q[:, 1])]).buffer(0)
+                    if g.area > 10:
+                        out.append((g, n))
     return out
 
 
@@ -110,7 +127,10 @@ def segment(q):
     B = town.footprints(A)
     T = [np.array(land.TRACKS["lines"][k])[:, 1:3] for k in land.TRACKS["lines"]]
     zone = box(*A.bounds)
-    near = [LineString(t).intersection(zone).buffer(CLEAR, cap_style="flat") for t in T if len(t) > 1]
+    wide = CLEAR
+    if b <= land.SOUTH + 1:                                # 東京〜大宮の複線は、地上に出ている区間だけ
+        T, wide = [land.down([(max(a, u) - 5, min(b, v) + 5)], 10.0) for u, v, k in land.structure() if k not in land.UNDER and v > a and u < b], CLEAR + 4.3
+    near = [LineString(t).intersection(zone).buffer(wide, cap_style="flat") for t in T if len(t) > 1]
     skip = []
     for s0, s1, o0, o1 in SKIP:
         if s1 < a - 500 or s0 > b + 500:
@@ -124,10 +144,25 @@ def segment(q):
         t /= np.linalg.norm(t, axis=1)[:, None]
         n = np.c_[-t[:, 1], t[:, 0]]                       # 世界座標（z は南）で、進む向きの右
         skip.append(Polygon(np.r_[l + n * o0, (l + n * o1)[::-1]]).buffer(0))
+    if a < SKIP[0][1] + 1500:                              # 東京駅のまわりの、在来線の高架の床（blender/joetsu/data/tokyo.json）
+        skip += [Polygon(np.reshape(q, (-1, 2)) / 10).buffer(0) for q in json.load(open(DECK))["deck"]]
     ban = unary_union([g for g in near + skip if not g.is_empty])
     prepare(ban)
     L = levels()
     tree = STRtree([g for g, _ in L]) if L else None
+    if b <= land.SOUTH + 1:                                # 再開発で地図の輪郭が古い所: 高い建物は OpenStreetMap の輪郭 1 つに置きかえる
+        G = [g for _, g in B]
+        old, new, t = set(), [], STRtree(G)
+        for g, n in L:
+            if n >= 14 and g.intersects(A):
+                q = [i for i in t.query(g) if G[i].intersection(g).area > .5 * G[i].area]
+                if not q or max(G[i].area for i in q) < .5 * g.area:
+                    if q or not any(G[i].intersection(g).area > .3 * g.area for i in t.query(g)):
+                        old.update(q)
+                        new.append((3103, g))
+        new.sort(key=lambda v: -v[1].area)
+        new = [v for i, v in enumerate(new) if not any(w[1].intersection(v[1]).area > .5 * v[1].area for w in new[:i])]
+        B = [v for i, v in enumerate(B) if i not in old] + new
     out = []
     im = {}
     for code, g in B:
@@ -139,6 +174,8 @@ def segment(q):
                 n = max(n, L[j][1])
         x, z, area = g.centroid.x, g.centroid.y, g.area
         rnd = np.random.default_rng(abs(int(x * 10)) * 7919 + abs(int(z * 10)))
+        if not n and z > DOWNTOWN and code != 3111 and code != 3112 and area > 45:    # 階数の分からない都心の建物
+            n = 2 + int(2 * rnd.random()) if code == 3101 and area < 200 else 4 + int(5 * rnd.random())
         # 屋根の色
         i, j = int(np.floor(x / 1024)), int(np.floor(z / 1024))
         if (i, j) not in im:
@@ -179,10 +216,28 @@ def segment(q):
     return np.array(out, np.float32).reshape(-1, 11).astype(np.float64)
 
 
-def main():
+def blob(q, k):
+    """タイル k の建物の表を、ファイルの形にする。"""
+    c = [((q[:, 0] - k[0] * CELL) * 32).astype("<u2"), ((q[:, 1] - k[1] * CELL) * 32).astype("<u2"), np.round(q[:, 2] * 20).astype("<u2"), np.round(q[:, 3] * 20).astype("<u2"),
+         np.round(q[:, 4] / np.pi * 65535).astype("<u2"), np.round(q[:, 5] * 10).astype("<u2")]
+    return b"".join(v.tobytes() for v in c) + (q[:, 6].astype(np.uint8) * 16 + q[:, 7].astype(np.uint8)).tobytes() + b"".join(q[:, 8 + n].clip(0, 255).astype(np.uint8).tobytes() for n in range(3))
+
+
+def read(f, k):
+    """blob の逆。"""
+    b = gzip.decompress(open(f, "rb").read())
+    n = len(b) // 16
+    c = np.frombuffer(b[:12 * n], "<u2").reshape(6, n).astype(float)
+    d = np.frombuffer(b[12 * n:], np.uint8).reshape(4, n)
+    return np.c_[(c[0] + .5) / 32 + k[0] * CELL, (c[1] + .5) / 32 + k[1] * CELL, c[2] / 20, c[3] / 20, c[4] / 65535 * np.pi, c[5] / 10, d[0] // 16, d[0] % 16, d[1:].T]
+
+
+def main(south=False):
     todo = []
     open_, _, _ = land.ranges()
     for a, b in open_:
+        if (b <= land.SOUTH + 1) != south and south:
+            continue
         for u, v in ([(a, min(b, land.OLD[0])), (max(a, land.OLD[1]), b)] if a < land.OLD[1] and b > land.OLD[0] else [(a, b)]):
             if v - u < 80:
                 continue
@@ -196,21 +251,27 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     keep, size = [], 0
     I, J = np.floor(R[:, 0] / CELL).astype(int), np.floor(R[:, 1] / CELL).astype(int)
+    index = os.path.join(land.OUT, "city.json")
+    old = {tuple(q[:2]): q[2] for q in json.load(open(index))["tiles"]} if south else {}
     for k in sorted(set(zip(I.tolist(), J.tolist()))):
         q = R[(I == k[0]) & (J == k[1])]
-        c = [((q[:, 0] - k[0] * CELL) * 32).astype("<u2"), ((q[:, 1] - k[1] * CELL) * 32).astype("<u2"), np.round(q[:, 2] * 20).astype("<u2"), np.round(q[:, 3] * 20).astype("<u2"),
-             np.round(q[:, 4] / np.pi * 65535).astype("<u2"), np.round(q[:, 5] * 10).astype("<u2")]
-        b = b"".join(v.tobytes() for v in c) + (q[:, 6].astype(np.uint8) * 16 + q[:, 7].astype(np.uint8)).tobytes() + b"".join(q[:, 8 + n].clip(0, 255).astype(np.uint8).tobytes() for n in range(3))
         f = os.path.join(OUT, f"{k[0]}_{k[1]}.bin.gz")
-        open(f, "wb").write(gzip.compress(b, 9, mtime=0))
+        if k in old and np.hypot(*((np.array(k) + .5) * CELL - land.down([(land.SOUTH - 30, land.SOUTH + 30)])[0])) < 1500:    # 大宮の駅の南のタイルには、もとの建物を残して、新しい範囲の分だけを足す
+            p = read(f, k)
+            q = np.r_[p[cKDTree(q[:, :4]).query(p[:, :4])[0] > .3], q]
+        open(f, "wb").write(gzip.compress(blob(q, k), 9, mtime=0))
         size += os.path.getsize(f)
         keep.append([*k, len(q)])
-    for f in os.listdir(OUT):                              # 範囲を変えたときに残る、前の出力を消す
-        if f.endswith(".bin.gz") and [int(v) for v in f[:-7].split("_")] not in [q[:2] for q in keep]:
-            os.remove(os.path.join(OUT, f))
-    json.dump(dict(size=CELL, tiles=keep), open(os.path.join(land.OUT, "city.json"), "w"), separators=(",", ":"))
+    if south:
+        got = {tuple(q[:2]) for q in keep}
+        keep = sorted(keep + [[*k, n] for k, n in old.items() if k not in got])
+    else:
+        for f in os.listdir(OUT):                          # 範囲を変えたときに残る、前の出力を消す
+            if f.endswith(".bin.gz") and [int(v) for v in f[:-7].split("_")] not in [q[:2] for q in keep]:
+                os.remove(os.path.join(OUT, f))
+    json.dump(dict(size=CELL, tiles=keep), open(index, "w"), separators=(",", ":"))
     print("建物", len(R), "タイル", len(keep), f"{size / 1e6:.2f} MB", np.bincount(R[:, 6].astype(int)))
 
 
 if __name__ == "__main__":
-    main()
+    main("tokyo" in sys.argv[1:])

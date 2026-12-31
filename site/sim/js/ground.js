@@ -88,6 +88,7 @@ export function land(x, z) {
  * e.structure が [[s0, s1, 種類], ...] なら、その区切りをそのまま使う。このときだけ使う種類:
  *   deck  高架橋・橋。形は路線の専用モデルが持つので、ここでは描かない
  *   box   トンネル。覆工と坑門は専用モデルが持つ
+ *   wall  両わきに擁壁のある掘割・盛土（トンネルの出入口の前後）。擁壁は専用モデルが持ち、地面は壁のすぐ外まで元の高さのまま
  * 4 つめの値が真なら、その区間の架線柱も専用モデルが持つ（電線だけをここで張る）。
  */
 export function structures(e) {
@@ -157,7 +158,7 @@ export const inTunnel = (type) => type === "tunnel" || type === "box";
 // ---- 線路の近くの造成 --------------------------------------------------------
 
 const CELL = 64, REACH = 46, STEP = 8;
-const CUT = 0.85, FILL = 1 / 1.5; // のり面の勾配（高さ / 水平）
+const CUT = 0.85, FILL = 1 / 1.5, STEEP = 12; // のり面の勾配（高さ / 水平）。STEEP は擁壁のうら
 const key = (i, j) => i * 73856093 + j;
 
 /** a〜b を step (m) ごとに分ける。粗い区切りでは、両端の 40 m だけを STEP ごとにする */
@@ -190,7 +191,7 @@ export class Ground {
       for (let i = 0; i < st.length; i++) {
         const { s0, s1, type } = st[i];
         // 区切りは、地面を削る盛土・切土では細かく、高架とトンネルでは粗く（端のそばは細かく）
-        const cut = marks(s0, s1, type === "earth" ? STEP : Array.isArray(e.structure) && e.length > 3000 ? (inTunnel(type) ? 64 : 24) : STEP), n = cut.length - 1;
+        const cut = marks(s0, s1, type === "earth" || type === "wall" ? STEP : Array.isArray(e.structure) && e.length > 3000 ? (inTunnel(type) ? 64 : 24) : STEP), n = cut.length - 1;
         for (let k = 0; k < n; k++) {
           const a = cut[k], b = cut[k + 1];
           e.path.at(a, p);
@@ -210,7 +211,7 @@ export class Ground {
           for (const [s, d, next] of [[s0, 1, st[i - 1]], [s1, -1, st[i + 1]]]) {
             if (s < 0.01 || s > e.length - 0.01) continue;
             e.path.at(s, p);
-            this.portals.push({ x: p.x, y: p.y, z: p.z, th: d > 0 ? p.th : p.th + Math.PI, half: e.pair ? 2.7 : 2.6, floor: next && next.type !== "earth" ? 1.2 : 0, edge: e.id });
+            this.portals.push({ x: p.x, y: p.y, z: p.z, th: d > 0 ? p.th : p.th + Math.PI, half: e.pair ? 2.7 : 2.6, floor: next && next.type !== "earth" && next.type !== "wall" ? 1.2 : 0, edge: e.id });
           }
         }
       }
@@ -271,6 +272,14 @@ export class Ground {
         const e = Math.max(0, d - cell * 1.25);
         hi = Math.min(hi, y - 0.03 - cell * 0.05 + e * CUT);
         lo = Math.max(lo, y - 0.03 - cell * 0.05 - d * FILL);
+      } else if (g.type === "wall") {
+        bare = Math.min(bare, d);
+        if ((t < 0 && g.c0) || (t > 1 && g.c1)) {
+          if (Math.abs(side) < 5) hi = Math.min(hi, y + 9.2 + over);
+          continue;
+        }
+        const m = Math.max(cell, 2.5); // 壁の内側へ三角形がはみ出さない幅。壁との間は、専用モデルの側道がおおう
+        hi = Math.min(hi, y - 0.03 - cell * 0.05 + Math.max(0, d - m * 1.5 - 0.5) * STEEP);
       } else if (g.type === "viaduct" || g.type === "deck") {
         if (over === 0) {
           if (g.type === "deck") bare = Math.min(bare, d);
