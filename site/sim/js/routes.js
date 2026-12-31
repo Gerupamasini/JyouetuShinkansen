@@ -18,12 +18,12 @@ const get = async (url, type) => {
   return r[type]();
 };
 
-/** 路線を開く。{id, land: 地面と景色のデータ, start(): {net, trains}} を返す */
+/** 路線を開く。{id, land: 地面と景色のデータ, trains: はじめの列車, start(): {net, trains}} を返す */
 export async function openRoute(id) {
   const R = ROUTES[id];
   const base = new URL(R.dir, import.meta.url).href;
   const [route, land, scenery, city] = await Promise.all(["route", "land", "scenery", "city"].map((n) => get(`${base}${n}.json`, "json")));
   // 標高と土地利用は、走りながら順に読む（terrain.js の want）
   setTerrain(new RealTerrain(land, (name) => get(`${base}land/${name}.bin.gz`, "arrayBuffer").then(gunzip)));
-  return { id, land: { photo: land.photo, base: `${base}photo/`, map: { photo: land.photo, base, map: () => get(`${base}map.json`, "json") }, scenery, city, readCity: cityReader(base, get), gantries: route.gantries || [] }, start: () => ({ net: Network.fromJSON(route.net), trains: route.trains }) };
+  return { id, trains: route.trains, land: { photo: land.photo, base: `${base}photo/`, map: { photo: land.photo, base, map: () => get(`${base}map.json`, "json") }, scenery, city, readCity: cityReader(base, get), gantries: route.gantries || [] }, start: () => ({ net: Network.fromJSON(route.net), trains: route.trains }) };
 }

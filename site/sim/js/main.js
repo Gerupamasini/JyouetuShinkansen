@@ -5,9 +5,10 @@ import { Cameras, MODES } from "./cameras.js";
 import { Editor, escape } from "./editor.js";
 import { Sound } from "./sound.js";
 import { KINDS, Network } from "./network.js";
-import { VEHICLES, callName, pairUnits } from "./vehicles.js";
+import { VEHICLES, callName, pairUnits, stockName } from "./vehicles.js";
 import { FIRST, ROUTES, openRoute } from "./routes.js";
 import { clamp } from "./curve.js";
+import { models, newcomers, places } from "./newcomers.js";
 import { Atlas, Backdrop, MiniMap } from "./map.js";
 
 const $ = (id) => document.getElementById(id);
@@ -101,10 +102,10 @@ async function boot() {
   });
   setupPanels(catalog);
   const saved = store.get(STORE);
-  let ok = false;
+  let ok = false, added = [];
   if (saved) {
     try {
-      restore(saved);
+      added = restore(saved);
       ok = true;
     } catch (e) {
       console.warn(e);
@@ -112,11 +113,14 @@ async function boot() {
     }
   }
   if (!ok) first();
+  prefs.known = { ...prefs.known, [LINE]: models(route.trains) };
+  savePrefs();
   setCam("chase");
   world.resize();
   await scene("景色を作っています");
   back.load(); // 地図の下地は、走り出してから読む
   requestAnimationFrame(loop);
+  if (added.length) setTimeout(() => toast(`新しい車両の列車を加えました: ${added.map(stockName).join("、")}`), 3400); // 乗っている列車の到着の知らせのあとに出す
 }
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -207,12 +211,23 @@ function first() {
   refreshLists();
 }
 
+/** 保存した路線を開く。保存のあとで加わった形式の列車も置き、足した列車を返す */
 function restore(d) {
-  const net = Network.fromJSON(d.net);
+  const net = Network.fromJSON(d.net), saved = d.trains || [], added = [];
   world.setNetwork(net);
-  for (const t of d.trains || []) world.addTrain(t);
+  for (const t of saved) world.addTrain(t);
+  for (const t of newcomers(route.trains, saved, prefs.known?.[LINE])) {
+    for (const p of places(net, VEHICLES[t.model], t)) {
+      const r = world.addTrain(p);
+      if (typeof r === "string") continue;
+      added.push(r);
+      break;
+    }
+  }
   select(world.trains[0] || null);
   refreshLists();
+  dirty ||= added.length > 0;
+  return added;
 }
 
 // ---- ループ -----------------------------------------------------------------
