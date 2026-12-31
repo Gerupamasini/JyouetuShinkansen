@@ -10,7 +10,7 @@ import { Train } from "../../site/sim/js/train.js";
 import { Signals } from "../../site/sim/js/signals.js";
 import { relocate } from "../../site/sim/js/relocate.js";
 import { along, bounds, project, stations, through, trace } from "../../site/sim/js/map-data.js";
-import { VEHICLES } from "../../site/sim/js/vehicles.js";
+import { VEHICLES, callName, stockName } from "../../site/sim/js/vehicles.js";
 
 const root = new URL("../../", import.meta.url), dir = new URL("site/sim/routes/joetsu/", root);
 const json = (f) => JSON.parse(readFileSync(new URL(f, dir)));
@@ -264,4 +264,14 @@ test("地図の通しの経路に、すべての新幹線の列車と、地面�
     if (line.tun.some(([a, b]) => q.u > a + 200 && q.u < b - 200)) g.p[i + 2] / 10 > line.y[q.i] + 3 ? over++ : under++;
   }
   assert.ok(over > 80 && under < 3, `トンネルの上の地面 ${over} / ${under}`);
+});
+
+test("列車の呼び名: E4 系だけに Max が付き、使用車両と両数が分かる", () => {
+  for (const d of route.trains) {
+    const t = load(d), max = d.model === "e4";
+    assert.equal(callName(t), `${max ? "Max" : ""}${d.service}`);
+    assert.equal(stockName(t), `${VEHICLES[d.model].name} ${d.units} 両`);
+  }
+  assert.equal(callName({ def: VEHICLES.e4, service: "Maxたにがわ" }), "Maxたにがわ"); // 前に保存した路線の名前
+  assert.equal(callName({ def: VEHICLES.e4, service: "" }), VEHICLES.e4.name);
 });
