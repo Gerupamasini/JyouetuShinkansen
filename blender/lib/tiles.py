@@ -2,6 +2,7 @@
 
 stones(): 砕石（道床バラスト）を、石を 1 個ずつ置いて作る。
 concrete(): 気泡と雨だれのしみがあるコンクリート。
+weathered(): 上から下へ雨だれの垂れたコンクリートの壁（横だけ継ぎ目なし。画像の上端 = 壁の上端）。
 
 石は、向きがばらばらの平面で切り取った凸多面体。上から見た高さを画素ごとに計算して重ね、
 いちばん高い石を残す。端は反対側へ回り込ませるので、継ぎ目なく並べられる。
@@ -140,6 +141,46 @@ def concrete(out_dir, name="concrete", px=1024, seed=7, tone=(160, 157, 150)):
     os.makedirs(out_dir, exist_ok=True)
     for path, a in zip(names, (np.clip(base, 0, 255), (nrm * 0.5 + 0.5) * 255, orm * 255)):
         Image.fromarray(a.astype(np.uint8)).save(path, optimize=True)
+    return names
+
+
+def weathered(out_dir, name="weathered", w=1024, h=512, seed=11, tone=(170, 167, 160), panels=4):
+    """屋外に長く立つコンクリートの壁・桁の側面。横 5 m（panels 枚の板）、縦は壁の高さ全体。"""
+    rng = np.random.default_rng(seed)
+
+    def noise(kx, ky):
+        a = rng.normal(size=(h, w))
+        for ax, k in ((1, kx), (0, ky)):
+            f = np.exp(-.5 * (np.minimum(np.arange(a.shape[ax]), a.shape[ax] - np.arange(a.shape[ax])) / k) ** 2)
+            f = np.fft.rfft(f / f.sum())
+            a = np.fft.irfft(np.fft.rfft(a, axis=ax) * (f if ax else f[:, None]), a.shape[ax], axis=ax)
+        return a / a.std()
+    v = np.linspace(0, 1, h)[:, None]                     # 0 = 上端
+    # 雨だれ: 筋ごとに濃さと長さを変え、上ほど濃くする
+    dark = np.zeros((h, w))
+    for n, width, amp in ((70, (3, 9), .20), (24, (10, 30), .16)):
+        for _ in range(n):
+            c, s, L, a = rng.integers(0, w), rng.uniform(*width), rng.beta(1.3, 2.2) * 1.1 + .12, rng.uniform(.3, 1) * amp
+            d = np.abs(np.arange(w) - c)
+            d = np.minimum(d, w - d)[None, :]
+            dark += a * np.exp(-.5 * (d / (s * (1 - .35 * np.clip(v / L, 0, 1)))) ** 2) * np.clip(1 - v / L, 0, 1) ** .7
+    dark *= 1 + .25 * noise(3, 24)
+    dark += .16 * np.exp(-v / .035) + .10 * np.exp(-(1 - v) / .05)      # 天端のかびと、下端の跳ね返り
+    tone_p = np.repeat(rng.uniform(-.035, .035, panels), w // panels)[None, :]   # 板ごとの色の差
+    n = .5 * noise(40, 40) + .35 * noise(9, 14) + .25 * noise(2, 3)
+    lime = np.clip(noise(5, 60) - 1.9, 0, 1) * np.clip(1.2 - v, 0, 1)     # 白く析出した石灰
+    base = np.array(tone, float) * (1 + .045 * n + tone_p + .16 * lime)[..., None]
+    base = base * (1 - np.clip(dark * .9, 0, .56)[..., None] * np.array([.80, .84, .90]))
+    H = .0005 * n + .0002 * rng.normal(size=(h, w))
+    dx, dy = (np.roll(H, -1, 1) - np.roll(H, 1, 1)) / (2 * 5 / w), np.gradient(H, axis=0) / (2.4 / h)
+    nrm = np.dstack([-dx, dy, np.ones_like(dx)])
+    nrm /= np.linalg.norm(nrm, axis=2, keepdims=True)
+    orm = np.dstack([np.ones((h, w)), np.clip(.84 + .03 * n + .1 * dark, .6, 1), np.zeros((h, w))])
+    names = [os.path.join(out_dir, f"{name}_{k}.png") for k in ("basecolor", "normal", "orm")]
+    os.makedirs(out_dir, exist_ok=True)
+    for path, a in zip(names, (np.clip(base, 0, 255), (nrm * .5 + .5) * 255, orm * 255)):
+        im = Image.fromarray(a.astype(np.uint8))
+        (im if "base" in path else im.resize((w // 2, h // 2), Image.LANCZOS)).save(path, optimize=True)
     return names
 
 

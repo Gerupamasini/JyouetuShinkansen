@@ -12,10 +12,16 @@ def build():
     f = [os.path.join(TEX, f"concrete_{k}.png") for k in ("basecolor", "normal", "orm")]
     if not all(os.path.exists(p) for p in f):
         tiles.concrete(TEX)
+    w = [os.path.join(TEX, f"weathered_{k}.png") for k in ("basecolor", "normal", "orm")]
+    if not all(os.path.exists(p) for p in w):
+        tiles.weathered(TEX)
     P = lambda n, col, r, m=0.0, **k: bl.principled("Way_" + n, S.C[col], r, m, srgb=True, **k)
     return dict(
         concrete=pbr.textured("Way_Concrete", f, tint=(.97, .96, .93)),
         dark_concrete=pbr.textured("Way_ConcreteDark", f, tint=(.74, .73, .70)),
+        weathered=pbr.textured("Way_ConcreteWeathered", w, tint=(.97, .96, .93)),
+        absorb=pbr.textured("Way_AbsorbPanel", f, tint=(.95, .90, .81)),
+        jacket=P("SteelJacket", "jacket", .55, .25), clear=P("ClearPanel", "clear", .12, alpha=.30), panel=P("RaisedPanel", "panel", .7), pipe=P("Pipe", "pipe", .5, .3),
         asphalt=pbr.textured("Way_Asphalt", f, tint=(.66, .66, .65)),
         tactile=pbr.textured("Way_Tactile", tactile.make(TEX)),
         steel=P("Steel", "steel", .48, .75), dark=P("DarkSteel", "dark", .55, .4), insulator=P("Insulator", "insulator", .25), copper=P("Copper", "copper", .5, .8),

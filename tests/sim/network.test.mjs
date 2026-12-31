@@ -1,8 +1,9 @@
 // 線形とネットワークの計算の確認。  node --test tests/sim/*.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
+import { girderDepth } from "../../site/sim/js/bridge.js";
 import { Path, bendThenLine, connect, curveTo, endPose, offsetSegs, reverseSegs, splitSegs, totalLength, maxCurvature, gradeProfile, wrap } from "../../site/sim/js/curve.js";
-import { Network, KINDS, easeFor, cantFor, speedLimit } from "../../site/sim/js/network.js";
+import { Network, KINDS, easeFor, cantFor, speedLimit, wallAt } from "../../site/sim/js/network.js";
 
 const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) <= eps, `${msg || ""} ${a} != ${b} (±${eps})`);
 const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -160,4 +161,35 @@ test("ホームのある線路を切っても、駅の位置は変わらない",
   const p = net.edges.get(st.edge).path.at(st.s);
   near(p.x, 450, 1e-6);
   assert.ok(KINDS.narrow.gauge < KINDS.slab.gauge);
+});
+
+test("高架橋の橋・防音壁・消雪の指定は、線路を切っても保存しても同じ所に残る", () => {
+  const net = new Network(), W = [[0, 150, "h"], [150, 400, "wac"], [400, 600, "l"]];
+  const at = (e) => [10, 140, 170, 390, 410, 590].map((s) => [-1, 1].map((side) => wallAt(e, s, side)).join("/"));
+  const mk = (z, walls, pair) => {
+    const { edges: [e] } = line(net, [{ x: 0, y: 20, z }, { x: 600, y: 20, z }], { kind: "slab" });
+    return Object.assign(e, { walls, pair, snow: 1, spans: [[100, 300, [100, 160, 240, 300], "var", "試験"]] });
+  };
+  const one = mk(0, W, 1), two = mk(500, [W, null], 0);
+  assert.deepEqual(at(one), ["h/h", "h/h", "wac/wac", "wac/wac", "l/l", "l/l"]);
+  assert.deepEqual(at(two), ["h/h", "h/h", "wac/h", "wac/h", "l/h", "l/h"], "指定のない側は既定の壁");
+  const m = Network.fromJSON(JSON.parse(JSON.stringify(net)));
+  for (const e of [one, two]) assert.deepEqual([at(m.edges.get(e.id)), m.edges.get(e.id).spans, m.edges.get(e.id).snow], [at(e), e.spans, 1]);
+  for (const e of [one, two]) {
+    const before = at(e);
+    net.split(e, 200);
+    const [a, b] = [net.lastSplit.first, net.lastSplit.second].map((id) => net.edges.get(id));
+    const after = [10, 140, 170, 390, 410, 590].map((s) => [-1, 1].map((side) => (s < 200 ? wallAt(a, s, side) : wallAt(b, s - 200, side))).join("/"));
+    assert.deepEqual(after, before);
+    assert.deepEqual(b.spans[0], [-100, 100, [-100, -40, 40, 100], "var", "試験"]);
+    assert.ok(a.snow && b.snow);
+  }
+});
+
+test("桁の高さ: 変断面の箱桁は橋脚の上で高く、径間の中央と端で低い", () => {
+  const at = [0, 80, 190, 270], d = girderDepth("var", at);
+  assert.ok(d(80) > 6 && d(190) > 6 && d(135) < 4 && d(0) < 4 && d(270) < 4);
+  for (let s = 1; s <= 270; s++) assert.ok(Math.abs(d(s) - d(s - 1)) < 0.3, `段差 ${s}`);
+  for (const f of ["box", "beam", "arch"]) assert.equal(girderDepth(f, at)(80), girderDepth(f, at)(135));
+  assert.ok(girderDepth("beam", [0, 30, 60])(10) < girderDepth("box", at)(10));
 });

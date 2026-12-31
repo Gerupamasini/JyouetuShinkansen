@@ -7,6 +7,7 @@
 | --- | --- |
 | ![全体マップ](models/joetsu/renders/sim_map.jpg) | ![大宮駅](models/joetsu/renders/sim_omiya.jpg) |
 | ![長岡駅](models/joetsu/renders/sim_nagaoka.jpg) | ![新潟駅](models/joetsu/renders/sim_niigata.jpg) |
+| ![防音壁を嵩上げした高架橋（熊谷付近）](models/joetsu/renders/sim_viaduct.jpg) | ![赤谷川橋梁](models/joetsu/renders/sim_akaya.jpg) |
 
 ## 動かす
 
@@ -68,14 +69,14 @@ node --test tests/sim/*.test.mjs
 | 内容 | 場所 | 大きさ |
 | --- | --- | ---: |
 | E4 系（2 塗装 × 8・16 両、詳細版と軽量版） | `models/e4/game` | 175.2 MB |
-| 駅・高架橋・街並み（駅 53.4、街並み 30.7、高架橋など 30.7） | `models/joetsu/game` | 114.8 MB |
+| 駅・高架橋・街並み（駅 53.4、街並み 30.7、高架橋など 29.9） | `models/joetsu/game` | 114.0 MB |
 | E2 系（N 編成 8 両・J 編成 10 両、詳細版と軽量版） | `models/e2/game` | 102.1 MB |
 | E5 系（10 両、詳細版と軽量版） | `models/e5/game` | 45.7 MB |
 | E6 系（7 両、詳細版と軽量版） | `models/e6/game` | 39.6 MB |
 | 115 系（4 塗装、詳細版と軽量版） | `models/ec115/game` | 86.1 MB |
 | 沿線の空中写真 | `site/sim/routes/joetsu/photo` | 43.4 MB |
 | 地形（標高・土地利用） | `site/sim/routes/joetsu/land` | 18.9 MB |
-| 線路・設備・建物・樹木の部品 | `models/{track,wayside,building,tree}/game` | 10.1 MB |
+| 線路・設備・建物・樹木の部品 | `models/{track,wayside,building,tree}/game` | 10.3 MB |
 | 空（HDRI） | `models/shared/hdri` | 5.5 MB |
 | 地図・建物の輪郭・線形など | `site/sim/routes/joetsu` のほか | 3.9 MB |
 | プログラムと地面の画像 | `site/sim/js`・`assets` | 1.2 MB |
@@ -113,6 +114,10 @@ python3 tools/joetsu/land.py tone && python3 tools/joetsu/land.py photo && pytho
 
 ```bash
 python3 tools/joetsu/town.py && python3 tools/joetsu/city.py && python3 tools/joetsu/map.py
+```
+
+```bash
+node tools/joetsu/viaducts.mjs
 ```
 
 ## 出典

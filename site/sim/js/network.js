@@ -55,7 +55,7 @@ export function easeFor(kind) {
 
 const NONE = Object.freeze([]);
 
-/** 高架橋の床版の、線路 e の s での [左, 右]（-1 は高欄のある端） */
+/** 高架橋の床版の、線路 e の s での [左, 右]（-1 は防音壁のある端） */
 export function deckAt(e, s) {
   const l = e.deck;
   if (!l?.length || s < l[0][0] - 1e-6 || s > l[l.length - 1][0] + 1e-6) return [-1, -1];
@@ -67,6 +67,15 @@ export function deckAt(e, s) {
   }
   const p = l[a], q = l[b], u = q[0] > p[0] ? Math.min(1, Math.max(0, (s - p[0]) / (q[0] - p[0]))) : 0;
   return [1, 2].map((i) => (p[i] < 0 || q[i] < 0 ? (u < 0.5 ? p[i] : q[i]) : p[i] + (q[i] - p[i]) * u));
+}
+
+/**
+ * 線路 e の s での、side 側（-1 左 / +1 右）の防音壁の種類。
+ * 1 文字目 l 低い直壁・w 直壁・h 逆 L 型、続けて a 吸音板・c 透明板の嵩上げ・k 不透明の板の嵩上げ
+ */
+export function wallAt(e, s, side) {
+  const l = e.walls && (typeof e.walls[0]?.[0] === "number" ? e.walls : e.walls[side < 0 ? 0 : 1]);
+  return l?.find(([a, b]) => s >= a && s < b)?.[2] || (KINDS[e.kind].electric ? "h" : "l");
 }
 
 export class Network {
@@ -168,14 +177,16 @@ export class Network {
    * turnout: 分岐側（カントなし・電車線の柱なし）、pair: 複線の相手がいる側（+1 右 / -1 左 / 0 なし）
    * structure: "auto" / 種類 / [[s0, s1, 種類, 架線柱なし], ...]（ground.js の structures）、speed: 線路の最高速度 (km/h。省略すると種類ごとの値)
    * zones: [[s0, s1, 速度], ...] 区間ごとの最高速度
-   * deck: [[s, 左, 右], ...] 高架橋の床版の、線路の中心から左右の端まで（-1 は高欄のある端）。点の間は直線でつなぐ
-   * spans: [[s0, s1, [橋脚の位置, ...]], ...] 川や谷を渡る、径間の長い桁の区間
+   * deck: [[s, 左, 右], ...] 高架橋の床版の、線路の中心から左右の端まで（-1 は防音壁のある端）。点の間は直線でつなぐ
+   * spans: [[s0, s1, [橋脚の位置, ...], 形式, 橋の名前], ...] 川や谷を渡る、径間の長い桁の区間。形式は beam PC・RC の桁 / box 箱桁 / var 高さの変わる箱桁 / arch 逆ランガーアーチ（viaduct.js）
+   * walls: 防音壁。複線は外側の [[s0, s1, 種類], ...]、相手のない線路は [左の一覧, 右の一覧]（種類は wallAt）
+   * snow: 散水で雪を消す設備がある
    * sup: [[s, 種類], ...] 電線の支持点（track-view.js の _supports）
    */
   addEdge(a, aSide, b, bSide, segs, opt = {}) {
     const e = {
       id: opt.id || this._id("e"), a: a.id, b: b.id, aSide, bSide, segs, kind: opt.kind || "narrow", turnout: Boolean(opt.turnout), pair: opt.pair || 0,
-      grades: opt.grades || null, structure: opt.structure || "auto", speed: opt.speed || 0, zones: opt.zones || null, deck: opt.deck || null, sup: opt.sup || null, spans: opt.spans || null,
+      grades: opt.grades || null, structure: opt.structure || "auto", speed: opt.speed || 0, zones: opt.zones || null, deck: opt.deck || null, sup: opt.sup || null, spans: opt.spans || null, walls: opt.walls || null, snow: opt.snow || 0,
     };
     this.edges.set(e.id, e);
     this._path(e);
@@ -255,11 +266,12 @@ export class Network {
     const a = this.nodes.get(e.a), b = this.nodes.get(e.b);
     const n = this.addNode({ x: p.x, y: p.y, z: p.z, th: p.th, g: p.g });
     const [s1, s2] = splitSegs(e.segs, s), [g1, g2] = splitGrades(e.grades, s);
-    const opt = { kind: e.kind, turnout: e.turnout, pair: e.pair, speed: e.speed };
+    const opt = { kind: e.kind, turnout: e.turnout, pair: e.pair, speed: e.speed, snow: e.snow };
     const cut = (a, b) => (Array.isArray(e.structure) ? e.structure.filter(([p, q]) => q > a + 1e-6 && p < b - 1e-6).map(([p, q, ...t]) => [Math.max(p, a) - a, Math.min(q, b) - a, ...t]) : e.structure);
     const part = (l, a, b) => l && l.filter(([p, q]) => q > a + 1e-6 && p < b - 1e-6).map(([p, q, v]) => [Math.max(p, a) - a, Math.min(q, b) - a, v]);
+    const walls = (a, b) => e.walls && (typeof e.walls[0]?.[0] === "number" ? part(e.walls, a, b) : e.walls.map((l) => part(l, a, b)));
     const dots = (l, a, b) => l && l.filter(([p]) => p >= a && p <= b).map(([p, ...v]) => [p - a, ...v]);
-    const cuts = (a, b) => ({ structure: cut(a, b), zones: part(e.zones, a, b), sup: dots(e.sup, a, b), spans: e.spans && e.spans.filter(([p, q]) => q > a && p < b).map(([p, q, l]) => [p - a, q - a, l.map((v) => v - a)]), deck: e.deck && [[0, ...deckAt(e, a)], ...dots(e.deck, a, b), [b - a, ...deckAt(e, b)]] });
+    const cuts = (a, b) => ({ structure: cut(a, b), zones: part(e.zones, a, b), sup: dots(e.sup, a, b), walls: walls(a, b), spans: e.spans && e.spans.filter(([p, q]) => q > a && p < b).map(([p, q, l, ...t]) => [p - a, q - a, l.map((v) => v - a), ...t]), deck: e.deck && [[0, ...deckAt(e, a)], ...dots(e.deck, a, b), [b - a, ...deckAt(e, b)]] });
     this.edges.delete(e.id);
     this._dropSignals(e.id);
     const e1 = this.addEdge(a, e.aSide, n, -1, s1, { ...opt, ...cuts(0, s), grades: g1 });
@@ -520,7 +532,7 @@ export class Network {
       nodes: [...this.nodes.values()].map((n) => [n.id, r(n.x, 5), r(n.y, 5), r(n.z, 5), r(n.th, 10), r(n.g, 9), n.sw]),
       edges: [...this.edges.values()].map((e) => ({
         id: e.id, a: e.a, b: e.b, as: e.aSide, bs: e.bSide, kind: e.kind, turnout: e.turnout || undefined, pair: e.pair || undefined,
-        structure: e.structure === "auto" ? undefined : e.structure, speed: e.speed || undefined, zones: e.zones || undefined, deck: e.deck || undefined, sup: e.sup || undefined, spans: e.spans || undefined,
+        structure: e.structure === "auto" ? undefined : e.structure, speed: e.speed || undefined, zones: e.zones || undefined, deck: e.deck || undefined, sup: e.sup || undefined, spans: e.spans || undefined, walls: e.walls || undefined, snow: e.snow || undefined,
         segs: e.segs.map((g) => [r(g.L), r(g.k0, 12), r(g.k1, 12)]), grades: e.grades.map((g) => [r(g.L), r(g.g0, 9), r(g.g1, 9)]),
       })),
       stations: [...this.stations.values()],
@@ -540,7 +552,7 @@ export class Network {
       if (!a || !b || !KINDS[e.kind]) throw new Error("路線データに足りない節点があります");
       const segs = e.segs.map(([L, k0, k1]) => ({ L, k0, k1 })), grades = e.grades.map(([L, g0, g1]) => ({ L, g0, g1 }));
       if (![...segs.flatMap(Object.values), ...grades.flatMap(Object.values)].every(Number.isFinite)) throw new Error("路線データの数値が壊れています");
-      net.addEdge(a, e.as, b, e.bs, segs, { id: e.id, kind: e.kind, turnout: e.turnout, pair: e.pair, structure: e.structure, speed: e.speed, zones: e.zones, deck: e.deck, sup: e.sup, spans: e.spans, grades });
+      net.addEdge(a, e.as, b, e.bs, segs, { id: e.id, kind: e.kind, turnout: e.turnout, pair: e.pair, structure: e.structure, speed: e.speed, zones: e.zones, deck: e.deck, sup: e.sup, spans: e.spans, walls: e.walls, snow: e.snow, grades });
     }
     for (const [id, , , , , , sw] of d.nodes) net.nodes.get(id).sw = { ...sw };
     for (const s of d.stations || []) if (net.edges.has(s.edge)) net.stations.set(s.id, { ...s });
