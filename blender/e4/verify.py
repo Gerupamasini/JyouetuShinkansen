@@ -34,6 +34,7 @@ import spec as S    # noqa: E402
 
 DT = {5126: "<f4", 5125: "<u4", 5123: "<u2", 5121: "u1"}
 DIM = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
+CAR, SET, MARK = r"Car(\d+)_E4.*", 8, os.path.join(ROOT, "models", "e4", "textures", "e4_{}_mark.png")       # 車両の節の名前、1 本の両数、標記の画像
 
 
 class Glb:
@@ -84,7 +85,7 @@ class Glb:
         def walk(i, world, m, out):
             """world = 編成の座標への行列。車両の中では、m = 車両の座標への行列"""
             n = J[i]
-            car = re.fullmatch(r"Car(\d+)_E4.*", n["name"]) if "mesh" not in n else None
+            car = re.fullmatch(CAR, n["name"]) if "mesh" not in n else None
             world = world @ local(n)
             if car:
                 self.at[int(car[1])], m = C @ world @ C.T, np.eye(4)
@@ -137,7 +138,7 @@ def seat_count(g, cars, show):
     """(座席の合計, 定員と違う車両の数)。座席のメッシュの名前 Seats_<種類>_<左右の人数>_<高さ> から数える"""
     total, wrong = 0, 0
     for no in sorted(cars):
-        n, c = {}, S.CARS[(no - 1) % 8 + 1]
+        n, c = {}, S.CARS[(no - 1) % SET + 1]
         for name, _m, k in cars[no]:
             q = g.j["meshes"][k]["name"].split("_")
             if q[0] == "Seats":
@@ -218,11 +219,11 @@ def check_side(g):
 def check_marks(g, variant):
     """標記の色の付いた点（画像の不透明な所）と、窓・表示器・通風口の四角"""
     from PIL import Image
-    A = np.asarray(Image.open(os.path.join(ROOT, "models", "e4", "textures", f"e4_{variant}_mark.png")).getchannel("A"))
+    A = np.asarray(Image.open(MARK.format(variant)).getchannel("A"))
     w = np.array([(i, j, 24 - i - j) for i in range(25) for j in range(25 - i)]) / 24
     bad, n = [], 0
     for no, parts in sorted(g.cars().items()):
-        S.use((no - 1) % 8 + 1)
+        S.use((no - 1) % SET + 1)
         for name, m, k in parts:
             if not name.endswith("_Decals"):
                 continue

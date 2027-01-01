@@ -6,6 +6,7 @@
 import spec as S
 from lib import bl, parts
 
+PREFIX = "E4_"
 P = {   # 役割: (sRGB の色, 粗さ, 金属, その他)
     # 塗装
     "white": (S.WHITE, 0.22, 0.0, dict(coat=1.0, tex=True)),
@@ -138,7 +139,7 @@ def build(variant, tex=None):
             col = S.VARIANTS[variant]["band"]
         if role == "strip_band":
             col = tuple(int(.72 * a + .28 * b) for a, b in zip(S.VARIANTS[variant]["band"], (150, 140, 124)))
-        m = bl.principled("E4_" + role, col, rough, metal, srgb=True, alpha=o.get("alpha", 1.0), coat=o.get("coat", 0.0))
+        m = bl.principled(PREFIX + role, col, rough, metal, srgb=True, alpha=o.get("alpha", 1.0), coat=o.get("coat", 0.0))
         nt = m.node_tree
         b = nt.nodes["Principled BSDF"]
         b.inputs["Coat Roughness"].default_value = 0.03
