@@ -72,7 +72,7 @@ def worldcover():
     with geo.ThreadPoolExecutor(4) as ex:
         r = list(ex.map(part, BANDS))[::-1]                # 北から順に並べる
     np.save(p + ".npy", np.concatenate([a for a, _ in r]))
-    json.dump(r[0][1], open(p + ".json", "w"))
+    json.dump(r[0][1], open(p + ".json", "w", encoding="utf-8"))
     print(p)
 
 

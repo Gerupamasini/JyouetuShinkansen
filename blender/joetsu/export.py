@@ -65,7 +65,7 @@ if __name__ == "__main__":
     todo = a or B.keys()
     # 重いものから順に、4 つのプロセスに分ける
     n = min(4, len(todo))
-    jobs = [subprocess.Popen([sys.executable, __file__, "--part", *todo[i::n]], stdout=subprocess.PIPE, text=True) for i in range(n)]
+    jobs = [subprocess.Popen([sys.executable, __file__, "--part", *todo[i::n]], stdout=subprocess.PIPE, text=True, encoding="utf-8", env={**os.environ, "PYTHONUTF8": "1"}) for i in range(n)]
     items = {}
     for j in jobs:
         for line in j.stdout:
@@ -75,7 +75,7 @@ if __name__ == "__main__":
                 print(line, end="", flush=True)
         if j.wait():
             sys.exit("書き出しに失敗しました")
-    old = json.load(open(SCENERY)) if a and os.path.exists(SCENERY) else []
+    old = json.load(open(SCENERY, encoding="utf-8")) if a and os.path.exists(SCENERY) else []
     got = {q["key"]: q for q in old} | {k: {**q, **far(k)} for k, q in items.items()}
     keep = B.keys()
     if not a:                                              # 区切り方を変えたときに残る、前の書き出しを消す
@@ -83,4 +83,4 @@ if __name__ == "__main__":
         for f in os.listdir(OUT):
             if f.startswith("joetsu_") and f not in want:
                 os.remove(os.path.join(OUT, f))
-    json.dump([got[k] for k in keep if k in got], open(SCENERY, "w"), separators=(",", ":"), ensure_ascii=False)
+    json.dump([got[k] for k in keep if k in got], open(SCENERY, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)

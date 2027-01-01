@@ -29,7 +29,7 @@ AREA = [("D", -700, 1500, 850), ("G1", 300, 2250, 650), ("D", 1560, 1720, 300), 
 
 
 def area():
-    T = json.load(open(os.path.join(DATA, "tracks.json")))
+    T = json.load(open(os.path.join(DATA, "tracks.json"), encoding="utf-8"))
     out = []
     for k, a, b, w in AREA:
         q = np.array(T["lines"][k])
@@ -84,7 +84,7 @@ def footprints(A):
 def levels():
     """OpenStreetMap の階数・高さ: (輪郭, 階数)"""
     out = []
-    for e in json.load(open(os.path.join(geo.CACHE, "osm", "bld.json")))["elements"]:
+    for e in json.load(open(os.path.join(geo.CACHE, "osm", "bld.json"), encoding="utf-8"))["elements"]:
         t = e.get("tags", {})
         n = t.get("building:levels") or (float(t["height"].split()[0]) / 3.2 if t.get("height") else None)
         g = e.get("geometry")
@@ -123,7 +123,7 @@ def main():
                 n = max(n, L[j][1])
         q = np.array(g.simplify(.25).exterior.coords)[:-1]
         rows.append([c, round(n), np.median(col[own == i], 0).round().astype(int).tolist(), np.round(q * 10).astype(int).ravel().tolist()])
-    json.dump(rows, open(os.path.join(DATA, "town.json"), "w"), separators=(",", ":"))
+    json.dump(rows, open(os.path.join(DATA, "town.json"), "w", encoding="utf-8"), separators=(",", ":"))
     import collections
     print(len(rows), collections.Counter(r[0] for r in rows), os.path.getsize(os.path.join(DATA, "town.json")) // 1000, "kB")
 

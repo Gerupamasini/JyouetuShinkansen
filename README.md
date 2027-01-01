@@ -12,17 +12,15 @@
 
 ## 動かす
 
-Python 3 だけで動きます（three.js は CDN から読むので、ネットワーク接続が要ります）。
+Python 3 だけで動きます（three.js は `site/sim/vendor/three/` に同梱しています）。
 
 ```bash
-python3 tools/build_site.py --out _site
+python3 tools/serve.py
 ```
 
-```bash
-python3 -m http.server -d _site 8000
-```
+http://localhost:8000/ を開きます。`--lan` を付けると、同じ Wi-Fi のスマホからも開けます。
 
-http://localhost:8000/ を開きます。
+Windows の PC だけで開発するときの準備、車両の作り直し、バックアップは [docs/windows.md](docs/windows.md) にまとめています。
 
 GitHub Pages で公開するときは、リポジトリの Settings → Pages → Source を「GitHub Actions」にします。既定ブランチへの push のたびに `.github/workflows/pages.yml` がテストと公開をします。
 
@@ -70,7 +68,7 @@ node --test tests/sim/*.test.mjs
 
 ## 容量
 
-リポジトリのファイルは約 992 MB、公開するサイトは約 951 MB です（GitHub Pages の上限は 1 GB。1 MB = 100 万バイト）。上限までの残りは約 49 MB です。
+リポジトリのファイルは約 1,003 MB、公開するサイトは約 953 MB です（GitHub Pages の上限は 1 GB。1 MB = 100 万バイト）。上限までの残りは約 47 MB です。
 
 | 内容 | 場所 | 大きさ |
 | --- | --- | ---: |
@@ -88,8 +86,8 @@ node --test tests/sim/*.test.mjs
 | 線路・設備・建物・樹木の部品 | `models/{track,wayside,building,tree}/game` | 10.3 MB |
 | 空（HDRI） | `models/shared/hdri` | 5.5 MB |
 | 地図・建物の輪郭・線形など | `site/sim/routes/joetsu` のほか | 5.2 MB |
-| プログラムと地面の画像 | `site/sim/js`・`assets` | 1.2 MB |
-| Blender で作り直すための素材とスクリプト（サイトには載らない） | `models/*/textures`・`blender`・`tools` | 約 38 MB |
+| プログラムと地面の画像、three.js | `site/sim/js`・`assets`・`vendor` | 3.6 MB |
+| Blender で作り直すための素材とスクリプト（サイトには載らない） | `models/*/textures`・`blender`・`tools` | 約 46 MB |
 
 車両は、塗装・両数ごとに編成全体の形を別々のファイルに持つので大きくなっています。地形・写真・建物と詳細版の車両は、近くに来たものだけを順に読みます。
 

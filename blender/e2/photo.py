@@ -611,7 +611,7 @@ def holdout(k):
     w0 = ph["weight"]
     ph["weight"] = 0.
     keep = sys.stdout
-    with open(os.devnull, "w") as sys.stdout:
+    with open(os.devnull, "w", encoding="utf-8") as sys.stdout:
         rng, best = np.random.default_rng(1), (np.inf, None)
         for sd in (.002, .010):
             y = x0.copy()

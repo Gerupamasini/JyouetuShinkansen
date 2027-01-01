@@ -189,7 +189,7 @@ def section(h, d, n=97, rays=361):
 
 
 def _shape(path=None):
-    with open(path or os.path.join(os.path.dirname(os.path.abspath(__file__)), "shape.json")) as f:
+    with open(path or os.path.join(os.path.dirname(os.path.abspath(__file__)), "shape.json"), encoding="utf-8") as f:
         return json.load(f)
 
 

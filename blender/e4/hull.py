@@ -192,5 +192,5 @@ def section(h, d, n=97, rays=361):
 
 def load(path=None):
     path = path or os.path.join(os.path.dirname(os.path.abspath(__file__)), "shape.json")
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         return Hull(json.load(f)["coef"])

@@ -1,0 +1,2 @@
+# Windows でも改行を LF のまま扱う（画像・GLB などのバイナリは Git が見分けて、そのままにする）
+* text=auto eol=lf

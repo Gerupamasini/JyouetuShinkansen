@@ -354,12 +354,12 @@ def fit_line(xy, start, end, pitch, lam, name, soft=0.0, iters=8):
     key = hashlib.sha1(repr([np.round(xy, 5).tolist(), [v if v is None else round(float(v), 8) for v in (*start, *end)], pitch, lam, soft, iters]).encode()).hexdigest()
     path = os.path.join(geo.CACHE, "fit", key + ".json")
     if os.path.exists(path):
-        segs, d, e = json.load(open(path))
+        segs, d, e = json.load(open(path, encoding="utf-8"))
         d = np.array(d)
     else:
         segs, d, e = align.knots_fit(start, end, xy, pitch=pitch, lam=lam, soft=soft, iters=iters)
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        json.dump([segs, d.tolist(), [float(v) for v in e]], open(path, "w"))
+        json.dump([segs, d.tolist(), [float(v) for v in e]], open(path, "w", encoding="utf-8"))
     km = max(max(abs(a), abs(b)) for _, a, b in segs)
     miss = np.hypot(e[0] - end[0], e[1] - end[1]) if end is not None else 0
     print(f"{name}: 長さ {sum(s[0] for s in segs):7.1f}  最小半径 {1 / max(km, 1e-9):7.0f}  ずれ rms {np.sqrt((d ** 2).mean()):.2f} 最大 {abs(d).max():.2f}（{np.argmax(abs(d)) * 6} m）  終点 {miss:.4f}", flush=True)

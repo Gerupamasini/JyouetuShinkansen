@@ -445,6 +445,12 @@ class Serial:
     imap_unordered = staticmethod(lambda f, a: [f(q) for q in a])
 
 
+def _share(jac):
+    """子のプロセスに微分を渡す（Windows では親の変数が引き継がれない）"""
+    global JAC
+    JAC = jac
+
+
 def without(k):
     """写真 k の線と点の重みを 0 にして解き直す"""
     ph, x0 = PH["photos"][k], np.array(PH["solution"])
@@ -455,7 +461,7 @@ def without(k):
         if n in gone:
             J[o:o + len(e)] = 0
         o += len(e)
-    with open(os.devnull, "w") as null:
+    with open(os.devnull, "w", encoding="utf-8") as null:
         keep, sys.stdout = sys.stdout, null
         x = solve(x0, Serial, it=40, tol=1e-4, J0=J)
         sys.stdout = keep
@@ -593,7 +599,7 @@ if __name__ == "__main__":
         with mp.Pool(min(4, os.cpu_count() or 1)) as pool:
             st = march(X)
             JAC = jacobian(X, st, residual(X, st), pool)
-        with mp.Pool(min(4, os.cpu_count() or 1), maxtasksperchild=1) as pool:
+        with mp.Pool(min(4, os.cpu_count() or 1), _share, (JAC,), maxtasksperchild=1) as pool:
             for k, s, b, c, lp, wn, ppm, *mv in pool.imap(holdout, ks, chunksize=1):
                 print(f"  {k:6s}{s:9.2f}{b:7.2f}{c:7.2f}{lp:7.2f}{wn:7.2f}{ppm:14.0f}{1000 * s / ppm:12.1f}" + " " * 24 + "".join(f"{v:8.1f}" for v in mv), flush=True)
         sys.exit()

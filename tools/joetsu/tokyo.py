@@ -27,7 +27,7 @@ OURS = ("D", "Ut", "T20", "T21")
 
 
 def main():
-    E = json.load(open(os.path.join(geo.CACHE, "osm", "st_tokyo.json")))["elements"]
+    E = json.load(open(os.path.join(geo.CACHE, "osm", "st_tokyo.json"), encoding="utf-8"))["elements"]
     node = {e["id"]: (e["lat"], e["lon"]) for e in E if e["type"] == "node"}
     way = {e["id"]: e for e in E if e["type"] == "way"}
     T = land.TRACKS
@@ -56,7 +56,7 @@ def main():
                     tracks.append([2 if up else 1 if t.get("gauge") == "1435" else 0, g])
     # ホームの縁: 番線の番号が付いた線をそのまま使う
     edge = {}
-    for e in json.load(open(os.path.join(geo.CACHE, "osm", "edge_tokyo.json")))["elements"]:
+    for e in json.load(open(os.path.join(geo.CACHE, "osm", "edge_tokyo.json"), encoding="utf-8"))["elements"]:
         g = np.array([(q["lat"], q["lon"]) for q in e["geometry"]])
         p = (np.c_[geo.world(g[:, 0], g[:, 1])] - o[:2]) @ R.T
         n = e["tags"].get("ref", "")
@@ -73,7 +73,7 @@ def main():
     G = [Polygon(pts(e)) for e in way.values() if e.get("tags", {}).get("name") == "グランルーフ"][0]
     d = dict(platform=plat, track=[[k, out(g.simplify(.05).coords)] for k, g in tracks], deck=[out(g.simplify(.15).exterior.coords[:-1]) for g in deck], granroof=out(G.exterior.coords[:-1]))
     p = os.path.join(land.ROOT, "blender", "joetsu", "data", "tokyo.json")
-    json.dump(d, open(p, "w"), ensure_ascii=False, separators=(",", ":"))
+    json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(p, os.path.getsize(p) // 1000, "kB  線路", len(tracks), f"{sum(g.length for _, g in tracks) / 1000:.1f} km", "床", [round(g.area) for g in deck])
 
 

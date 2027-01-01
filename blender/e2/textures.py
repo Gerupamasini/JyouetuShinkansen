@@ -17,9 +17,8 @@ from scipy.interpolate import CubicSpline
 
 import spec as S
 import surf
+from lib.fonts import KANJI, LATIN
 
-LATIN = "/usr/share/fonts/truetype/liberation/LiberationSans-%s.ttf"
-KANJI = "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf"
 ATLAS = (2640, 1400)
 RECT = {   # 名前: (x, y, 幅, 高さ)
     "emblem": (0, 0, 2044, 1388), **{f"no{i + 1}": (2056 + 116 * (i % 5), 110 * (i // 5), 110, 104) for i in range(10)},

@@ -261,4 +261,4 @@ if __name__ == "__main__":
         W = align.walk(p, segs, 25)
         np.savez(os.path.join(geo.CACHE, f"fit_{name}.npz"), d=d, w=wq, L=LL, Q=Q, W=np.array(W))
     out["start"], out["t0"], out["C"] = start, t0, C0.tolist()
-    json.dump(out, open(OUT, "w"), indent=0)
+    json.dump(out, open(OUT, "w", encoding="utf-8"), indent=0)

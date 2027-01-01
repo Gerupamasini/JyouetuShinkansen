@@ -93,7 +93,7 @@ if __name__ == "__main__":
     A["pvi"]["south"] = [(u + S0, v) for u, v in pv[:-1]] + [q for q in A["pvi"]["south"] if q[0] > END - .01]
     old = [q for q in A["runs"] if q[1] > END + 1]
     A["runs"] = [[u + S0, v + S0, k, m] for u, v, k, m in R[:-1]] + [[R[-1][0] + S0, *old[0][1:]]] + old[1:]
-    json.dump(A, open(fit.OUT, "w"), indent=0, ensure_ascii=False)
+    json.dump(A, open(fit.OUT, "w", encoding="utf-8"), indent=0, ensure_ascii=False)
     g, y0 = line.grades(A["pvi"]["south"], S0, END)
     rl = np.interp(s, *line.profile_xy(g, y0))
     for a_, b_, k, m in R:

@@ -21,7 +21,7 @@ from lib import bl, preview             # noqa: E402
 
 GAME = os.path.join(preview.ROOT, "models", "joetsu", "game")
 OUT = os.path.join(preview.ROOT, "models", "joetsu", "renders")
-PLACES = json.load(open(os.path.join(preview.ROOT, "site", "sim", "routes", "joetsu", "scenery.json")))
+PLACES = json.load(open(os.path.join(preview.ROOT, "site", "sim", "routes", "joetsu", "scenery.json"), encoding="utf-8"))
 YZ, GL, UR = Frame("D", 0.0), Frame("G1", 2100.0), Frame("D", 29720.0)
 VIEWS = {  # 基準、カメラ (前, 左, 高さ)、注視点、レンズ、詳細版にする範囲 (m)
     "yuzawa_west": (YZ, (-30, 51, -5.3), (8, 20, -1.5), 28, 150),

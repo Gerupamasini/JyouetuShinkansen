@@ -21,7 +21,7 @@ from stations import TOP, Station
 
 C = float(T["center"]["東京"])
 F = Frame("D", C)
-J = json.load(open(os.path.join(HERE, "data", "tokyo.json")))
+J = json.load(open(os.path.join(HERE, "data", "tokyo.json"), encoding="utf-8"))
 SPEC = dict(name="東京", roofs=[], base=dict(left=-26.0, right=24.0), stairs=(-150, -105, -60, -15, 30, 75, 120), waiting=(-82, 52))
 HALL = (-228.0, 205.0)                                     # 1 階に外壁のある範囲（ほかは柱だけの高架橋）
 UPPER = 7.4                                                # 中央線のレール面

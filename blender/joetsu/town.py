@@ -60,7 +60,7 @@ def buildings():
     from shapely.prepared import prep
     near = prep(taken)
     P, W = [], []
-    for code, lv, col, q in json.load(open(os.path.join(HERE, "data", "town.json"))):
+    for code, lv, col, q in json.load(open(os.path.join(HERE, "data", "town.json"), encoding="utf-8")):
         g = Polygon(np.array(q, float).reshape(-1, 2) / 10 * [1, -1]).buffer(0)
         for p in polygons(g)[:1]:
             if near.intersects(p) and taken.intersection(p).area > .2 * p.area:

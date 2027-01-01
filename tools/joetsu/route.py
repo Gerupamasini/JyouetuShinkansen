@@ -128,7 +128,7 @@ def main():
         ys = np.interp(s, *profile_xy(l.gr, l.y0))
         tr[k] = [[round(float(v), 3) for v in q] for q in zip(s, x, z, ys, th)]
     path = os.path.join(DATA, "tracks.json")
-    json.dump(dict(base=base, spacing=SPACING, center=CENTER, platform=PLATFORM, beams=beams(), lines=tr, structure={k: l.opt.get("structure") for k, l in B.lines.items()}), open(path, "w"), separators=(",", ":"), ensure_ascii=False)
+    json.dump(dict(base=base, spacing=SPACING, center=CENTER, platform=PLATFORM, beams=beams(), lines=tr, structure={k: l.opt.get("structure") for k, l in B.lines.items()}), open(path, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
     print(path, f"{os.path.getsize(path) / 1e3:.0f} kB")
 
 

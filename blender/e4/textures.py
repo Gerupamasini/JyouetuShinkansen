@@ -14,9 +14,8 @@ import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 import spec as S
+from lib.fonts import KANJI, LATIN
 
-LATIN = "/usr/share/fonts/truetype/liberation/LiberationSans-%s.ttf"
-KANJI = "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf"
 ATLAS = (3840, 1864)
 RECT = {   # 名前: (x, y, 幅, 高さ)
     "birds": (0, 0, 2600, 1330), "label_r": (0, 1340, 1810, 256), "label_l": (0, 1604, 1810, 256),

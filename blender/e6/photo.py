@@ -4,7 +4,6 @@
 """
 import sys
 
-import common
-
-if __name__ == "__main__":
+if __name__ == "__main__":                                 # Windows では並列計算の子もこのファイルを読むので、子では何もしない
+    import common
     common.module("photo").main(sys.argv[1:], common.HERE)

@@ -92,7 +92,7 @@ def image(file, X0, X1, Z0, Z1, MPP, level, cover, spread, quality):
 
 def ways(name, keep):
     """OSM の線を名前ごとにまとめる。"""
-    E = json.load(open(os.path.join(geo.CACHE, "osm", name + ".json")))["elements"]
+    E = json.load(open(os.path.join(geo.CACHE, "osm", name + ".json"), encoding="utf-8"))["elements"]
     node = {e["id"]: (e["lat"], e["lon"]) for e in E if e["type"] == "node"}
     out = {}
     for e in E:
@@ -138,8 +138,8 @@ def road(n):
 
 
 def main():
-    T = json.load(open(os.path.join(ROOT, "blender", "joetsu", "data", "tracks.json")))
-    A = json.load(open(os.path.join(ROOT, "tools", "joetsu", "alignment.json")))
+    T = json.load(open(os.path.join(ROOT, "blender", "joetsu", "data", "tracks.json"), encoding="utf-8"))
+    A = json.load(open(os.path.join(ROOT, "tools", "joetsu", "alignment.json"), encoding="utf-8"))
     D = np.array(T["lines"]["D"])
     s, dx, dz = D[:, 0] + T["base"]["D"], D[:, 1], D[:, 2]
     at = lambda v: [int(round(float(np.interp(v, s, dx)))), int(round(float(np.interp(v, s, dz))))]
@@ -171,7 +171,7 @@ def main():
         places.append(dict(t="water", n=n, x=round(x), z=round(z)))
     # 在来線の駅: 沿線 9 km まで
     tree, seen = cKDTree(np.c_[dx, dz]), []
-    for e in json.load(open(os.path.join(geo.CACHE, "osm", "stations.json")))["elements"]:
+    for e in json.load(open(os.path.join(geo.CACHE, "osm", "stations.json"), encoding="utf-8"))["elements"]:
         t = e.get("tags", {})
         if t.get("railway") not in ("station", "halt") or not t.get("name") or t.get("station") in ("subway", "monorail"):
             continue

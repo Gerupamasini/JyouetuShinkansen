@@ -104,7 +104,7 @@ def crossings(W, S0):
     tree = cKDTree(np.c_[W[1], W[2]])
     out = []
     for name, kind in (("jr0", "rail"), ("jr1", "rail"), ("jr2", "rail"), ("motor", "road")):
-        for e in json.load(open(os.path.join(geo.CACHE, "osm", name + ".json")))["elements"]:
+        for e in json.load(open(os.path.join(geo.CACHE, "osm", name + ".json"), encoding="utf-8"))["elements"]:
             g = e.get("geometry")
             if not g:
                 continue
@@ -272,7 +272,7 @@ if __name__ == "__main__":
     A = whole.table()
     A["pvi"] = dict(south=pv[0], north=pv[1])
     A["runs"] = R
-    json.dump(A, open(fit.OUT, "w"), indent=0, ensure_ascii=False)
+    json.dump(A, open(fit.OUT, "w", encoding="utf-8"), indent=0, ensure_ascii=False)
     for q in pv:
         print(len(q), "点")
         for (a, u), (b, v) in zip(q, q[1:]):

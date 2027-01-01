@@ -307,7 +307,7 @@ if __name__ == "__main__":
     if len(todo) == 1:
         print(GROUPS[todo[0]][0], flush=True)
         sys.exit(1 if GROUPS[todo[0]][1]() else 0)
-    jobs, bad = [subprocess.Popen([sys.executable, __file__, w], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for w in todo or GROUPS], 0
+    jobs, bad = [subprocess.Popen([sys.executable, __file__, w], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", env={**os.environ, "PYTHONUTF8": "1"}) for w in todo or GROUPS], 0
     for j in jobs:
         print(j.communicate()[0], end="")
         bad += j.returncode != 0

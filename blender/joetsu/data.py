@@ -11,7 +11,7 @@ from scipy.spatial import cKDTree
 from lib.terrain import Terrain
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-T = json.load(open(os.path.join(HERE, "data", "tracks.json")))
+T = json.load(open(os.path.join(HERE, "data", "tracks.json"), encoding="utf-8"))
 BASE = T["base"]                                           # 本線の始まりの距離
 _terrain = None
 

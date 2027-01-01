@@ -313,7 +313,7 @@ class Problem:
         _JOB = (self, x, st, r, hs)
         if len(free) < 60:
             return np.stack([_column(j) for j in free], 1)
-        with mp.get_context("fork").Pool(min(4, os.cpu_count() or 1)) as pool:
+        with mp.Pool(min(4, os.cpu_count() or 1), _share, (_JOB,)) as pool:
             return np.stack(pool.map(_column, free, 8), 1)
 
     def solve(self, x, it=25, mu=1e-3, scale=2., tol=1e-3, free=None, log=True):
@@ -365,6 +365,12 @@ class Problem:
             ppm = np.exp(c[j, 0]) / np.linalg.norm(c[j, 4:7] - [-3, 0, 2]) / self.unit[j]
             print(f"  {k:4s}" + "".join(f"{a:7.2f}" for a in v) + f"{np.exp(c[j, 0]) / self.size[j, 0]:12.2f}   ({-c[j, 4]:6.1f},{c[j, 5]:6.1f},{c[j, 6]:5.1f}){ppm:10.0f}")
         return r
+
+
+def _share(job):
+    """子のプロセスに計算の中身を渡す（Windows では親の変数が引き継がれない）"""
+    global _JOB
+    _JOB = job
 
 
 def _column(j):

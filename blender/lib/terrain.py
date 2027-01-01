@@ -15,7 +15,7 @@ class Terrain:
 
     def __init__(self, route):
         self.dir = os.path.join(ROOT, "site", "sim", "routes", route)
-        idx = json.load(open(os.path.join(self.dir, "land.json")))
+        idx = json.load(open(os.path.join(self.dir, "land.json"), encoding="utf-8"))
         self.levels = [(L["size"], L["step"], {}, L["unit"]) for L in idx["h"]]
         self.sheets = [(idx[k]["size"], pre, {tuple(q) for q in idx[k]["tiles"]}) for k, pre in (("far", "f"), ("near", "n"))]
         self.got = set()

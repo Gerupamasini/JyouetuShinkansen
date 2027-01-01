@@ -248,7 +248,7 @@ class Problem:
         r0 = self.residual(x)
         f0 = self.flat(r0)
         J = np.zeros((len(f0), len(x)))
-        with mp.get_context("fork").Pool(4, _init, (self, x, f0)) as pool:
+        with mp.Pool(4, _init, (self, x, f0)) as pool:
             J[:, :self.nshape] = np.stack(pool.map(_column, range(self.nshape), 4), 1)
         p = 0
         for k in self.cams:

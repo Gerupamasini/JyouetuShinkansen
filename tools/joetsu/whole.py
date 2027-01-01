@@ -15,7 +15,7 @@ _A = None
 
 def table():
     global _A
-    _A = _A or json.load(open(os.path.join(HERE, "alignment.json")))
+    _A = _A or json.load(open(os.path.join(HERE, "alignment.json"), encoding="utf-8"))
     return _A
 
 

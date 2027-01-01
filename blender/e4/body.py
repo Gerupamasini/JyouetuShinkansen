@@ -16,7 +16,7 @@ import textures as T
 from mesh import Patch, Soup, inside, resample, round_corners, rrect, unit
 from surf import SMEAN, Shell
 
-with open(os.path.join(os.path.dirname(os.path.abspath(hull.__file__)), "shape.json")) as _f:
+with open(os.path.join(os.path.dirname(os.path.abspath(hull.__file__)), "shape.json"), encoding="utf-8") as _f:
     SHAPE = json.load(_f)
 _band = [CubicSpline(SHAPE["band_d"], SHAPE[k], bc_type=("natural", (1, 0.0))) for k in ("band_top", "band_bottom")]
 

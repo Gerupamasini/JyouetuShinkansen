@@ -28,7 +28,7 @@ from geo import worldcover      # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "site", "sim", "routes", "joetsu")
-TRACKS = json.load(open(os.path.join(ROOT, "blender", "joetsu", "data", "tracks.json")))
+TRACKS = json.load(open(os.path.join(ROOT, "blender", "joetsu", "data", "tracks.json"), encoding="utf-8"))
 N = 128                                          # 標高タイル 1 枚の格子の数
 # 標高の段: 大きさ (m)、格子の間隔、元の DEM、高さの単位 (1 / m)
 LEVELS = [dict(size=8192, step=64, dem=2, unit=10), dict(size=1024, step=8, dem=1, unit=10), dict(size=256, step=2, dem=0, unit=20)]
@@ -263,7 +263,7 @@ def index():
              cover=[dict(size=FAR, step=COARSE), dict(size=PHOTOS[0]["size"], step=FINE)],
              far=dict(size=FAR, tiles=[list(k) for k in s["h"][0]]), near=dict(size=SHEET, tiles=[list(k) for k in sorted(near_sheets())]),
              photo=[dict(size=P["size"], tiles=[list(k) for k in q]) for P, q in zip(PHOTOS, s["photo"])])
-    json.dump(d, open(os.path.join(OUT, "land.json"), "w"), separators=(",", ":"))
+    json.dump(d, open(os.path.join(OUT, "land.json"), "w", encoding="utf-8"), separators=(",", ":"))
     print("land.json", os.path.getsize(os.path.join(OUT, "land.json")))
 
 
@@ -293,7 +293,7 @@ def tone(new=False):
         todo = [k for k in todo if np.hypot(*(m - k).T).min() < 6]
     with ProcessPoolExecutor(4) as ex:
         r = list(ex.map(tone_one, todo, chunksize=4))
-    json.dump(r, open(os.path.join(geo.CACHE, "tone.json"), "w"))
+    json.dump(r, open(os.path.join(geo.CACHE, "tone.json"), "w", encoding="utf-8"))
     print("色", len(r))
 
 
@@ -307,7 +307,7 @@ def balance(im, x, z):
     if -31000 < cz < 3000:
         return geo.balance(im, z)
     if _tone is None:
-        _tone = np.array(json.load(open(os.path.join(geo.CACHE, "tone.json"))), float)
+        _tone = np.array(json.load(open(os.path.join(geo.CACHE, "tone.json"), encoding="utf-8")), float)
     n = PHOTOS[0]["size"]
     d2 = ((_tone[:, 0] + .5) * n - cx) ** 2 + ((_tone[:, 1] + .5) * n - cz) ** 2
     w = _tone[:, 2] * np.exp(-d2 / 2 / 1700 ** 2) + 1e-9

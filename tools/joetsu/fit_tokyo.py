@@ -48,7 +48,7 @@ def points():
 
 
 if __name__ == "__main__":
-    A = json.load(open(fit.OUT))
+    A = json.load(open(fit.OUT, encoding="utf-8"))
     segs, s = [], fit.MID[0]
     for q in A["south"]["segs"]:                           # つなぎ目までの区間を残す（なんど実行しても同じになる）
         if s - q[0] < JOINT - .1:
@@ -78,4 +78,4 @@ if __name__ == "__main__":
     print(f"神田〜東京: ずれ rms {np.sqrt((d ** 2).mean()):.2f} 最大 {abs(d).max():.1f}  最小半径 {1 / max(abs(q[1]) for q in tail):.0f}")
     A["south"]["segs"] = segs + [[float(v) for v in q] for q in head + tail]
     print(f"南の端 s {s - sum(q[0] for q in head + tail):.2f}  ({e[0]:.1f}, {e[1]:.1f})")
-    json.dump(A, open(fit.OUT, "w"), indent=0, ensure_ascii=False)
+    json.dump(A, open(fit.OUT, "w", encoding="utf-8"), indent=0, ensure_ascii=False)

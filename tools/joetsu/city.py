@@ -46,7 +46,7 @@ def levels():
     """OpenStreetMap の階数・高さ: (輪郭, 階数)"""
     out = []
     for f in ("lv_tokyo", "tokyo", "omiya", "kumagaya", "honjo", "takasaki", "jomo", "nagaoka", "tsubame", "niigata"):
-        d = json.load(open(os.path.join(geo.CACHE, "osm", f if f[:3] == "lv_" else f"st_{f}") + ".json"))["elements"]
+        d = json.load(open(os.path.join(geo.CACHE, "osm", f if f[:3] == "lv_" else f"st_{f}") + ".json", encoding="utf-8"))["elements"]
         node = {e["id"]: (e["lat"], e["lon"]) for e in d if e["type"] == "node" and "lat" in e}
         way = {e["id"]: e for e in d if e["type"] == "way"}
         pts = lambda e: [(g["lat"], g["lon"]) for g in e["geometry"] if g] if e.get("geometry") else [node[i] for i in e.get("nodes", []) if i in node]
@@ -145,7 +145,7 @@ def segment(q):
         n = np.c_[-t[:, 1], t[:, 0]]                       # 世界座標（z は南）で、進む向きの右
         skip.append(Polygon(np.r_[l + n * o0, (l + n * o1)[::-1]]).buffer(0))
     if a < SKIP[0][1] + 1500:                              # 東京駅のまわりの、在来線の高架の床（blender/joetsu/data/tokyo.json）
-        skip += [Polygon(np.reshape(q, (-1, 2)) / 10).buffer(0) for q in json.load(open(DECK))["deck"]]
+        skip += [Polygon(np.reshape(q, (-1, 2)) / 10).buffer(0) for q in json.load(open(DECK, encoding="utf-8"))["deck"]]
     ban = unary_union([g for g in near + skip if not g.is_empty])
     prepare(ban)
     L = levels()
@@ -261,7 +261,7 @@ def main(south=False):
     keep, size = [], 0
     I, J = np.floor(R[:, 0] / CELL).astype(int), np.floor(R[:, 1] / CELL).astype(int)
     index = os.path.join(land.OUT, "city.json")
-    old = {tuple(q[:2]): q[2] for q in json.load(open(index))["tiles"]} if south else {}
+    old = {tuple(q[:2]): q[2] for q in json.load(open(index, encoding="utf-8"))["tiles"]} if south else {}
     for k in sorted(set(zip(I.tolist(), J.tolist()))):
         q = R[(I == k[0]) & (J == k[1])]
         f = os.path.join(OUT, f"{k[0]}_{k[1]}.bin.gz")
@@ -278,7 +278,7 @@ def main(south=False):
         for f in os.listdir(OUT):                          # 範囲を変えたときに残る、前の出力を消す
             if f.endswith(".bin.gz") and [int(v) for v in f[:-7].split("_")] not in [q[:2] for q in keep]:
                 os.remove(os.path.join(OUT, f))
-    json.dump(dict(size=CELL, tiles=keep), open(index, "w"), separators=(",", ":"))
+    json.dump(dict(size=CELL, tiles=keep), open(index, "w", encoding="utf-8"), separators=(",", ":"))
     print("建物", len(R), "タイル", len(keep), f"{size / 1e6:.2f} MB", np.bincount(R[:, 6].astype(int)))
 
 

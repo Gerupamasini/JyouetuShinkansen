@@ -16,9 +16,8 @@ from scipy.interpolate import CubicSpline
 
 import spec as S
 import surf
+from lib.fonts import KANJI, LATIN, SERIF
 
-LATIN = "/usr/share/fonts/truetype/liberation/LiberationSans-%s.ttf"
-KANJI = "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf"
 ATLAS = (2640, 1400)
 RECT = {   # 名前: (x, y, 幅, 高さ)
     "logo": (0, 0, 2044, 736), **{f"no{i}": (2056 + 116 * ((i - 1) % 5), 110 * ((i - 1) // 5), 110, 104) for i in range(1, 18)},
@@ -159,7 +158,7 @@ def mark_atlas(var):
     d.line(q(92, 92, 348, 348), fill=red, width=int(34 * k))
     put("nosmoke", im)
     im, d, w, h = _small("gran", (214, 196, 150, 0))
-    _fit(d, (4, 4, w - 4, h - 4), "GranClass", "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf", (222, 204, 160, 255), .9)
+    _fit(d, (4, 4, w - 4, h - 4), "GranClass", SERIF, (222, 204, 160, 255), .9)
     put("gran", im)
     put("clover", clover())
     for n, col, k in (("unit", (150, 156, 160), .9), ("unit_front", (178, 226, 210), .85)):

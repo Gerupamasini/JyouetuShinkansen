@@ -471,7 +471,7 @@ if __name__ == "__main__":
     todo = [a for a in sys.argv[1:] if a in GROUPS]
     if len(todo) == 1:
         sys.exit(1 if run(todo[0]) else 0)
-    jobs = [subprocess.Popen([sys.executable, __file__, w], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for w in todo or GROUPS]
+    jobs = [subprocess.Popen([sys.executable, __file__, w], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", env={**os.environ, "PYTHONUTF8": "1"}) for w in todo or GROUPS]
     bad = 0
     for j in jobs:
         print(j.communicate()[0], end="")

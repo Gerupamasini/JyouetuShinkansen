@@ -15,7 +15,7 @@ import spec as S
 from lib.soup import Patch, Soup, inside, resample, round_corners, rrect, unit
 from surf import SMEAN, Shell
 
-with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "shape.json")) as _f:
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "shape.json"), encoding="utf-8") as _f:
     SHAPE = json.load(_f)
 SCREENS = ("led", "led_small")
 GLASS = ("glass_side", "glass_cab") + SCREENS

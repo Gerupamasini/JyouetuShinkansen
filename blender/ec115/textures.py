@@ -16,9 +16,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 import shell as H
 import spec as S
+from lib.fonts import KANJI, LATIN
 
-LATIN = "/usr/share/fonts/truetype/liberation/LiberationSans-%s.ttf"
-KANJI = "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf"
 ATLAS = (2048, 1024)
 RECT = {   # 名前: (x, y, 幅, 高さ)
     "number_Mc": (0, 0, 1000, 150), "number_M": (0, 160, 1000, 150), "number_T": (0, 320, 1000, 150),

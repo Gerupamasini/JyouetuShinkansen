@@ -228,7 +228,7 @@ def write_library(objs, path, catalogs, train=""):
     lines = ["# This is an Asset Catalog Definition file for Blender.", "VERSION 1", ""]
     for cpath, cid in sorted(cat_ids.items()):
         lines.append(f"{cid}:{cpath}:{cpath.replace('/', '-')}")
-    with open(cats, "w") as f:
+    with open(cats, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     for lib in out:
         bpy.data.objects.remove(lib)

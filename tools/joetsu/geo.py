@@ -150,7 +150,7 @@ def worldcover(x, z):
     """ESA WorldCover 2021 の種類（10 樹木 30 草地 40 耕地 50 市街地 60 裸地 80 水面）。"""
     global _wc
     if _wc is None:
-        _wc = np.load(os.path.join(CACHE, "worldcover.npy"), mmap_mode="r"), json.load(open(os.path.join(CACHE, "worldcover.json")))
+        _wc = np.load(os.path.join(CACHE, "worldcover.npy"), mmap_mode="r"), json.load(open(os.path.join(CACHE, "worldcover.json"), encoding="utf-8"))
     a, t = _wc
     lat, lon = latlon(x, z)
     i = np.clip(((lon - t[2]) / t[0]).astype(int), 0, a.shape[1] - 1)

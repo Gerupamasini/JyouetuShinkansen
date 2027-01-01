@@ -18,3 +18,8 @@ node --test tests/sim/*.test.mjs
 ```bash
 python3 tools/build_site.py --out _site
 ```
+
+## Windows
+
+- 準備・起動・バックアップの手順は `docs/windows.md`。`python3` は `python` と読み替える。
+- スクリプトは Windows でも動くように書く: 文字の読み書きには `encoding="utf-8"` を付ける。画像に描く文字の書体は `blender/lib/fonts.py` を使う。`multiprocessing` では親の変数が子に引き継がれない。
