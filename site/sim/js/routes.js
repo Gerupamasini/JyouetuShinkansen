@@ -6,7 +6,7 @@ import { cityReader } from "./city.js";
 
 export const ROUTES = {
   joetsu: {
-    name: "上越新幹線 大宮〜新潟・ガーラ湯沢", store: "joetsu-shinkansen-line-v1", dir: "../routes/joetsu/",
+    name: "上越新幹線 東京〜新潟・ガーラ湯沢", store: "joetsu-shinkansen-line-v2", dir: "../routes/joetsu/",
     credit: "地形・写真: 国土地理院（基盤地図情報・地理院タイル）を加工、線路・建物: © OpenStreetMap contributors (ODbL)、土地利用: © ESA WorldCover 2021 (CC BY 4.0)",
   },
 };

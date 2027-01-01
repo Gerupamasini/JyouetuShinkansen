@@ -6,7 +6,7 @@
 """
 import numpy as np
 
-from builder import CENTER, S0
+from builder import CENTER, S0, UENO
 from line import edge_at
 
 
@@ -96,7 +96,7 @@ def operate(B, net):
         O.way(name, k, l, n, d, u)
     O.station("G1", -34, "越後湯沢", 420, 1, d=-17, own=True), O.station("G2", -34, "越後湯沢", 420, -1, d=22, own=True)
     O.station("G1", (-888, -1601), "ガーラ湯沢", 300, 1, own=True, turn=1), O.station("G2", (-888, -1601), "ガーラ湯沢", 300, -1, own=True, turn=1)
-    omiya(O), niigata(O)
+    tokyo(O), ueno(O), omiya(O), niigata(O)
     # 上越線
     local = [("石打", (-493, -5916), 90), ("塩沢", (3417, -11725), 120), ("六日町", (5864, -14580), 150)]
     O.station("Dn", (14, -28), "越後湯沢", 150, 1, own=True), O.station("n2", (22, -28), "越後湯沢", 150, -1, own=True)
@@ -107,11 +107,59 @@ def operate(B, net):
     return trains(O)
 
 
+def tokyo(O):
+    """東京。上りの列車は 21・23・20・22番線のどれかに着き、そのホームで折り返す。20〜22番線へは、駅の北の渡り線で下り線に移ってから入る。"""
+    c, L = CENTER["東京"], O.L
+    for k, d, side in (("T20", -20, 1), ("T21", -4.6, -1), ("D", 0, 1), ("Ut", 17.4, -1)):
+        O.st[k] = O.station(k, c, "東京", 410, side, d=d, own=True, turn=-1)
+    m = lambda k, n: L[k].marks[f"東京 {n}"]
+    U, D, T20, T21 = (L[k] for k in ("Ut", "D", "T20", "T21"))
+    far, j21, j20, c1, c2 = m("Ut", "c1b") + 160, m("D", "21番線b"), m("T21", "20番線b"), m("D", "c1a"), m("D", "c2b")
+    sx = O.clear("c1", 0, 999) + O.clear("c2", 0, 999)
+    over = sx + O.clear("Ut", m("Ut", "c1b"), far - 5)
+    turn = O.sw("Ut", "東京 c1b", -1, "c1", last=True)
+    to21, to22 = O.sw("D", "東京 21番線b", -1, "T21", last=True), O.sw("D", "東京 21番線b", -1, "D")
+    O.signal("Ut", far, -1, [
+        dict(stop="東京", clear=over + O.clear("D", j21, c1) + O.clear("T21", 0, T21.L), set=[turn, to21, O.sw("T21", "東京 20番線b", -1, "T21")]),
+        dict(stop="東京", clear=sx + O.clear("Ut", 0, far - 5), set=[O.sw("Ut", "東京 c1b", -1, "Ut")]),
+        dict(stop="東京", clear=over + O.clear("D", j21, c1) + O.clear("T21", j20, T21.L) + O.clear("T20", 0, T20.L), set=[turn, to21, O.sw("T21", "東京 20番線b", -1, "T20", last=True)]),
+        dict(stop="東京", clear=over + O.clear("D", 0, c1), set=[turn, to22])])
+    go = O.sw("D", "東京 c1a", 1, "D")
+    out = O.clear("D", j21 - 5, c2 + 700) + O.clear("c1", 0, 999)
+    O.signal("T20", O.st["T20"] + 235, 1, [dict(clear=out + O.clear("T20", O.st["T20"] + 240, 9999) + O.clear("T21", j20 - 5, 9999), set=[go])])
+    O.signal("T21", O.st["T21"] + 235, 1, [dict(clear=out + O.clear("T21", O.st["T21"] + 240, 9999), set=[go])])
+    O.signal("D", O.st["D"] + 235, 1, [dict(clear=out + O.clear("D", O.st["D"] + 240, j21), set=[go])])
+    O.signal("Ut", O.st["Ut"] + 235, 1, [dict(clear=sx + O.clear("Ut", O.st["Ut"] + 240, m("Ut", "c2a")) + O.clear("D", c2 - 5, c2 + 700), set=[O.sw("Ut", "東京 c2a", 1, "c2")])])
+    O.throw("D", "東京 c1a", 1, "D"), O.throw("Ut", "東京 c2a", 1, "c2"), O.throw("Ut", "東京 c1b", -1, "c1", last=True)
+    O.throw("D", "東京 21番線b", -1, "T21", last=True), O.throw("T21", "東京 20番線b", -1, "T21"), O.throw("D", "東京 c2b", -1, "D")
+
+
+def ueno(O):
+    """上野。上越新幹線は外側の 19・22番線に入り、ふさがっていれば内側の 20・21番線（本線）に着く。"""
+    L = O.L
+    for M, S, d, dm, ds, side in (("D", "L19", 1, 0, -15.2, 1), ("Ut", "L22", -1, 7.2, 21.2, -1)):
+        n = f"上野 {'19' if d > 0 else '22'}番線"
+        O.st[M + "u"], O.st[S] = O.station(M, UENO, "上野", 410, -side, d=dm, own=True), O.station(S, UENO, "上野", 410, side, d=ds, own=True)
+        a, b = (n + "a", n + "b") if d > 0 else (n + "b", n + "a")
+        sa, sb, cm, cs = L[M].marks[a], L[M].marks[b], O.st[M + "u"], O.st[S]
+        main = O.sw(M, a, d, M)
+        O.signal(M, sa - d * 160, d, [dict(stop="上野", clear=O.clear(S, 0, L[S].L), set=[O.sw(M, a, d, S, last=d < 0)]),
+                                      dict(stop="上野", clear=O.clear(M, sa, cm + d * 215), set=[main]), dict(clear=O.clear(M, sa, sb), set=[main])])
+        out = O.clear(M, cm + d * 240, sb + d * 600)
+        O.signal(S, cs + d * 235, d, [dict(clear=out, set=[])])
+        O.signal(M, cm + d * 235, d, [dict(clear=out + O.clear(S, cs + d * 240, L[S].L if d > 0 else 0), set=[])])
+        O.throw(M, a, d, S, last=d < 0), O.throw(M, b, -d, M)
+    for k, q in (("D", "上野 v1a"), ("Ut", "上野 v2a"), ("D", "上野北 v3a"), ("Ut", "上野北 v4a")):
+        O.throw(k, q, 1, k)
+    for k, q in (("Ut", "上野 v1b"), ("D", "上野 v2b"), ("Ut", "上野北 v3b"), ("D", "上野北 v4b")):
+        O.throw(k, q, -1, k)
+
+
 def omiya(O):
-    """大宮。上りの列車は 13番線か 15番線に着き、駅の南の引上線で折り返して、16番線から下りになる。"""
+    """大宮。上りの列車は 13番線（Us）、ふさがっていれば 15番線（M4）に着く。下りの列車は 17番線（D）。16番線（LD）は、駅の南の引上線で折り返す列車が使う。"""
     c, L = CENTER["大宮"], O.L
     for k, d, side in (("D", 0, 1), ("KD", 10.7, -1), ("LD", 17.0, 1), ("M4", 31.1, -1), ("KU", 35.6, 1), ("Us", 51.1, -1)):
-        O.st[k] = O.station(k, c, "大宮", 410, side, d=d, own=True)
+        O.st[k if k != "D" else "Do"] = O.station(k, c, "大宮", 410, side, d=d, own=True)
     Us, KU, KD, LD, M4, D = (L[k] for k in ("Us", "KU", "KD", "LD", "M4", "D"))
     m = lambda k, n: L[k].marks[f"大宮 {n}"]
     far = O.at("Us", c + 900, 14)
@@ -119,16 +167,17 @@ def omiya(O):
         dict(stop="大宮", clear=O.clear("Us", O.st["Us"] - 260, far - 5), set=[O.sw("Us", "大宮 渡り線 o8a", 1, "Us"), O.sw("Us", "大宮 渡り線 o7b", -1, "Us"), O.sw("Us", "大宮 渡り線 o3b", -1, "Us")]),
         dict(stop="大宮", clear=O.clear("Us", m("Us", "渡り線 o3b"), far - 5) + O.clear("o3", 0, 999) + O.clear("KU", m("KU", "15番線a"), m("KU", "渡り線 o3a")) + O.clear("M4", O.st["M4"] - 260, 9999),
              set=[O.sw("Us", "大宮 渡り線 o7b", -1, "Us"), O.sw("Us", "大宮 渡り線 o3b", -1, "o3", last=True), O.sw("KU", "大宮 15番線b", -1, "M4", last=True)])])
-    # 引上線へ
+    # 上りの出発（東京へ）
     lead = m("Us", "16番線a")
     north = O.sw("Us", "大宮 16番線a", 1, "LD")
-    O.signal("Us", O.st["Us"] - 235, -1, [dict(clear=O.clear("Us", 0, O.st["Us"] - 235), set=[north])])
-    O.signal("M4", O.st["M4"] - 235, -1, [dict(clear=O.clear("M4", 0, O.st["M4"] - 235) + O.clear("KU", 0, m("KU", "15番線a")) + O.clear("Us", 0, m("Us", "14番線・東北上りa")), set=[north])])
+    O.signal("Us", O.st["Us"] - 235, -1, [dict(clear=O.clear("Us", 0, O.st["Us"] - 235), set=[])])
+    O.signal("M4", O.st["M4"] - 235, -1, [dict(clear=O.clear("M4", 0, O.st["M4"] - 235) + O.clear("KU", 0, m("KU", "15番線a")) + O.clear("Us", 0, m("Us", "14番線・東北上りa")), set=[])])
     O.signal("Us", lead - 60, 1, [dict(stop="大宮", clear=O.clear("LD", 0, O.st["LD"] + 260), set=[north])])
     # 下りの出発
     a, b = m("KD", "渡り線 o2a"), m("D", "渡り線 o2b")
-    O.signal("LD", O.st["LD"] + 235, 1, [dict(clear=O.clear("LD", O.st["LD"] + 240, 9999) + O.clear("KD", m("KD", "16番線b"), a) + O.clear("o2", 0, 999) + O.clear("D", b, b + 900),
-                                              set=[O.sw("KD", "大宮 渡り線 o2a", 1, "o2"), O.sw("D", "大宮 渡り線 o5a", 1, "D")])])
+    ahead = O.clear("o2", 0, 999) + O.clear("D", b, b + 900)
+    O.signal("LD", O.st["LD"] + 235, 1, [dict(clear=O.clear("LD", O.st["LD"] + 240, 9999) + O.clear("KD", m("KD", "16番線b"), a) + ahead, set=[O.sw("KD", "大宮 渡り線 o2a", 1, "o2"), O.sw("D", "大宮 渡り線 o5a", 1, "D")])])
+    O.signal("D", O.st["Do"] + 235, 1, [dict(clear=ahead + O.clear("D", O.st["Do"] + 240, b), set=[O.sw("D", "大宮 渡り線 o1a", 1, "D"), O.sw("D", "大宮 渡り線 o5a", 1, "D")])])
     for k, n in (("D", "17番線・東北下り"), ("D", "渡り線 o1"), ("D", "渡り線 o5"), ("KD", "17番線と引上線"), ("KD", "渡り線 o6"), ("Us", "14番線・東北上り"), ("KU", "15番線"), ("KU", "渡り線 o3"), ("KU", "渡り線 o7")):
         O.throw(k, f"大宮 {n}a", 1, k)
     for k, n in (("Us", "渡り線 o3"), ("Us", "渡り線 o7"), ("KU", "渡り線 o4"), ("KU", "渡り線 o8"), ("KU", "15番線"), ("KD", "渡り線 o1"), ("KD", "渡り線 o5"), ("KD", "16番線"), ("D", "渡り線 o2"), ("D", "渡り線 o6")):
@@ -167,11 +216,11 @@ def trains(O):
         if isinstance(p, str):
             e, s = O.st[p]
         else:
-            e, s = edge_at(O.L[k], (O.at(k, p, 4.3 if k == "U" else 0)))
+            e, s = edge_at(O.L[k], (O.at(k, p, 4.3 if k in ("U", "Ut") else 0)))
         out.append(dict(model=model, variant=variant, units=units, edge=e, s=round(s, 2), dir=d, auto=True, shuttle=True, service=name, **({"pass": list(skip)} if skip else {}), **o))
 
     J = dict(model="e2", variant="j", units=10)
-    run("LD", "大宮 LD", 1, "とき")
+    run("T21", "東京 T21", 1, "とき")
     run("D", -118500, 1, "とき", 16, skip=fast)
     run("D", -77500, 1, "たにがわ", model="e2", variant="n")
     run("D", -30200, 1, "とき", skip=mid, **J)
@@ -183,10 +232,13 @@ def trains(O):
     run("U", -28800, -1, "とき", 16, skip=fast)
     run("U", -71800, -1, "たにがわ", variant="yamabuki")
     run("U", -110200, -1, "とき", **J)
+    south = [dict(k="L19", p="上野 L19", d=1, name="たにがわ", model="e2", variant="n"), dict(k="Ut", p=-164000, d=-1, name="とき"), dict(k="D", p=-157800, d=1, name="とき", units=16, variant="yamabuki", skip=fast)]
     e, s = O.st["ガーラ湯沢 G2"]
     out.append(dict(model="e4", variant="yamabuki", units=8, edge=e, s=s, dir=-1, auto=False, service="たにがわ"))
     e, s = O.st["越後湯沢 Dn"]
     out.append(dict(model="ec115", variant="niigata2", units=3, edge=e, s=s, dir=1, auto=True, shuttle=True, service="普通"))
+    for q in south:
+        run(**q)
     # 実際にはこの路線の定期列車に使われていない形式。上の列車の番号（テストで使う）が変わらないよう、最後に足す
     for model, variant, units, k, d in (("e5", "u", 10, "越後湯沢 E1", -1), ("e6", "z", 7, "浦佐 Wu", 1)):
         e, s = O.st[k]

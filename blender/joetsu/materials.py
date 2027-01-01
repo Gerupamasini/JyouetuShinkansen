@@ -23,9 +23,9 @@ FACADE = dict(house_white=("house", (1, 1, .98)), house_cream=("house", (.95, .8
 # 単色: 色 (sRGB)、粗さ、金属
 FLAT = dict(red=((178, 84, 76), .55, 0), fascia=((92, 34, 34), .5, .1), dark=((42, 38, 37), .5, .2), black=((22, 23, 25), .4, .1), frame=((196, 190, 170), .55, .1), galv=((150, 156, 158), .5, .7),
             white=((236, 236, 232), .5, 0), alu=((206, 210, 212), .38, .7), louvre=((88, 86, 82), .6, .3), pink=((205, 150, 152), .6, 0), wood=((124, 96, 70), .8, 0), green=((24, 110, 66), .5, 0),
-            blue=((38, 72, 140), .5, 0), yellow=((236, 186, 40), .5, 0), rust=((106, 72, 54), .85, .2), insul=((196, 186, 168), .3, 0), bench=((38, 98, 150), .45, 0), copper=((92, 74, 58), .5, .8),
+            blue=((38, 72, 140), .5, 0), yellow=((236, 186, 40), .5, 0), rust=((106, 72, 54), .85, .2), insul=((196, 186, 168), .3, 0), granite=((206, 200, 188), .8, 0), brick=((152, 76, 58), .85, 0), verdigris=((132, 164, 150), .6, .1), bench=((38, 98, 150), .45, 0), copper=((92, 74, 58), .5, .8),
             galared=((196, 30, 44), .45, 0), ochre=((186, 140, 76), .6, 0), paleblue=((160, 184, 204), .55, 0), purple=((88, 62, 72), .6, 0), orange=((190, 104, 62), .6, 0), leaf=((58, 88, 40), .9, 0))
-TILE = {**{k: 3.0 for k in TINT}, **{k: 6.0 for k in PAINT}, "tactile": .30}   # 街並みの外壁の UV は、窓 1 つを 1 とする
+TILE = {**{k: 3.0 for k in TINT}, **{k: 6.0 for k in PAINT}, "tactile": .30, "u_tile": 2.4, "u_floor": 2.4}   # 街並みの外壁の UV は、窓 1 つを 1 とする
 
 
 def _save(im, path):
@@ -170,6 +170,137 @@ def signs2():
     return p, uv
 
 
+# 東京・上野の看板: 名前 → (幅, 高さ, 地の色)
+TRACK_NO = {"tokyo": (20, 21, 22, 23), "ueno": (19, 20, 21, 22)}
+
+
+def signs3():
+    """東京・上野の看板。(ファイル, 名前 → (u0, v0, u1, v1)) を返す。"""
+    import bpy
+    import glob
+    f = glob.glob(os.path.join(bpy.utils.resource_path("LOCAL"), "datafiles", "fonts", "Noto Sans CJK*"))[0]
+    W, H = 2048, 1024
+    im = Image.new("RGB", (W, H), (240, 240, 238))
+    d = ImageDraw.Draw(im)
+    uv, jr, ink, white = {}, (0, 128, 66), (20, 20, 20), (240, 240, 236)
+
+    def cell(k, x, y, w, h, bg):
+        uv[k] = (x / W, 1 - (y + h) / H, (x + w) / W, 1 - y / H)
+        d.rectangle([x, y, x + w - 1, y + h - 1], fill=bg)
+
+    def text(s, x, y, size, fill, anchor="mm", bold=0, width=None):
+        while width and size > 10 and d.textlength(s, ImageFont.truetype(f, size)) > width:
+            size -= 2
+        d.text((x, y), s, font=ImageFont.truetype(f, size), fill=fill, anchor=anchor, stroke_width=bold, stroke_fill=fill)
+
+    for i, (k, name, kana, en, prev, nxt) in enumerate((("tokyo", "東京", "とうきょう", "Tokyo", "", "上 野  Ueno"), ("ueno", "上野", "うえの", "Ueno", "東 京  Tokyo", "大 宮  Omiya"))):
+        x = i * 1024                                     # 駅名標（JR 東日本の新幹線の様式）
+        cell("nb_" + k, x, 0, 760, 230, (248, 248, 246))
+        text(name, x + 380, 62, 76, ink, "mm", 2)
+        text(kana, x + 380, 122, 28, ink)
+        text(en, x + 380, 156, 26, ink)
+        d.rectangle([x, 176, x + 759, 190], fill=(120, 184, 60))
+        d.rectangle([x + 330, 172, x + 430, 194], fill=jr)
+        text(prev, x + 14, 210, 22, ink, "lm", width=350)
+        text(nxt, x + 746, 210, 22, ink, "rm", width=350)
+        cell("st_" + k, x, 236, 1000, 110, (246, 246, 244))    # 駅舎の駅名
+        text("JR", x + 70, 290, 84, jr, "mm", 4)
+        text(name + "駅", x + 150, 290, 78, (30, 30, 30), "lm", 2, 460)
+        text(en + " Station", x + 985, 294, 38, (30, 30, 30), "rm", 1, 350)
+        cell("led_" + k, x, 352, 760, 130, (62, 68, 74))       # 発車案内
+        text("発車ごあんない  Departures", x + 380, 370, 22, white)
+        rows = (("Maxとき 3 1 5 号   新 潟", "自由席  1 〜 5 号車"), ("Maxたにがわ 4 0 5 号   越後湯沢", "自由席  1 〜 6 号車")) if k == "tokyo" else (("Maxとき 3 1 4 号   東 京", "自由席  1 〜 5 号車"), ("Maxとき 3 1 5 号   新 潟", "自由席  1 〜 5 号車"))
+        for j, (a, b) in enumerate(rows):
+            u = x + 16 + j * 376
+            d.rectangle([u, 388, u + 352, 472], fill=(12, 12, 12))
+            text(a, u + 12, 410, 24, (255, 120, 30), "lm", width=330)
+            text(b, u + 12, 448, 22, (120, 220, 60), "lm")
+        for j, n in enumerate(TRACK_NO[k]):                    # 番線
+            u = x + j * 250
+            cell(f"no_{n}" if k == "tokyo" else f"un_{n}", u, 488, 244, 120, (0, 110, 60))
+            text(str(n), u + 66, 548, 96, white, "mm", 3)
+            text("新幹線", u + 178, 530, 34, white, "mm", 1)
+            text("Shinkansen", u + 178, 572, 20, white)
+    cell("exit_w", 0, 614, 500, 70, (250, 196, 30))
+    text("丸の内口   Marunouchi Exit", 250, 649, 34, ink, "mm", 1, 480)
+    cell("exit_e", 510, 614, 500, 70, (250, 196, 30))
+    text("八重洲口   Yaesu Exit", 760, 649, 34, ink, "mm", 1, 480)
+    cell("up", 1024, 614, 500, 70, (250, 250, 248))
+    text("改札口・のりかえ   Exit / Transfer", 1274, 649, 32, ink, "mm", 1, 480)
+    cell("tokaido", 1534, 614, 500, 70, (24, 72, 150))
+    text("東海道・山陽新幹線", 1784, 649, 40, white, "mm", 1, 480)
+    cell("yaesu", 0, 690, 1000, 110, (246, 246, 244))
+    text("東京駅  八重洲口", 24, 744, 74, (30, 30, 30), "lm", 2)
+    text("Tokyo Station Yaesu", 985, 750, 34, (30, 30, 30), "rm", 1, 330)
+    for i, (a, b, bg, fg) in enumerate((("越後のコシヒカリ", "とれたて新米フェア", (238, 226, 186), (110, 40, 30)), ("谷川岳へ", "上越新幹線で 雪国へ", (58, 112, 150), (244, 246, 248)), ("湯沢の雪", "駅から すぐ ゲレンデ", (206, 224, 238), (24, 60, 120)))):
+        cell(f"ad{i}", i * 340, 806, 330, 212, bg)              # 壁の広告（架空）
+        text(a, i * 340 + 165, 806 + 84, 42, fg, "mm", 1, 310)
+        text(b, i * 340 + 165, 806 + 150, 26, fg, "mm", 0, 310)
+    os.makedirs(TEX, exist_ok=True)
+    p = os.path.join(TEX, "signs3_basecolor.png")
+    _save(im, p)
+    return p, uv
+
+
+def station_images():
+    """東京駅の赤れんがの外壁、枕木の並ぶ道床、上野駅の床と壁のタイル。"""
+    import numpy as np
+    os.makedirs(TEX, exist_ok=True)
+    out = {k: os.path.join(TEX, f"{k}_basecolor.png") for k in ("maru", "sleeper", "utile", "ufloor")}
+    r = np.random.default_rng(1914)
+    # 赤れんがの外壁: 幅 4 m（窓 1 つ）× 高さ 17 m（3 階建て）。1 m = 64 画素
+    K, W, H = 64, 256, 1088
+    a = np.full((H, W, 3), (152., 76., 58.))
+    a += r.normal(0, 5, (H // 4, W // 8))[:, :, None].repeat(4, 0).repeat(8, 1)
+    a[::4] -= 9
+    im = Image.fromarray(a.clip(0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(im)
+    stone, shade, glass = (226, 220, 206), (186, 178, 164), (44, 52, 60)
+    R = lambda x0, x1, z0, z1, c: d.rectangle([round(x0 * K), round(H - z1 * K), round(x1 * K) - 1, round(H - z0 * K) - 1], fill=c)
+    R(0, 4, 0, 1.25, (190, 184, 172))
+    R(0, 4, 1.15, 1.25, shade)
+    for z in (2.0, 2.75, 3.5, 4.25):                       # 1 階の白い帯
+        R(0, 4, z, z + .2, stone)
+    for z0, z1 in ((5.35, 5.95), (6.55, 6.75), (10.5, 10.75), (11.15, 11.35), (15.2, 17.0)):
+        R(0, 4, z0, z1, stone)
+        R(0, 4, z0, z0 + .07, shade)
+    R(0, 4, 16.2, 16.32, shade)
+    for x in np.arange(.1, 4, .4):                         # 軒の歯形
+        R(x, x + .2, 15.75, 16.1, shade)
+    for x0, x1 in ((0, .28), (3.72, 4)):                   # 柱形
+        R(x0, x1, 1.25, 15.2, (164, 88, 68))
+        for z in (5.0, 10.2, 14.8):
+            R(x0, x1, z, z + .5, stone)
+    for z0, z1, w, arch in ((1.9, 4.7, 1.7, True), (7.1, 9.8, 1.5, False), (11.8, 14.0, 1.4, False)):
+        R(2 - w / 2 - .28, 2 + w / 2 + .28, z0 - .25, z1 + .3, stone)
+        R(2 - w / 2 - .4, 2 + w / 2 + .4, z0 - .32, z0 - .12, stone)
+        if arch:
+            d.pieslice([(2 - w / 2 - .28) * K, H - (z1 + .75) * K, (2 + w / 2 + .28) * K, H - (z1 - .55) * K], 180, 360, fill=stone)
+        elif z0 < 10:                                      # 2 階の窓の上の三角
+            d.polygon([((2 - w / 2 - .4) * K, H - (z1 + .3) * K), ((2 + w / 2 + .4) * K, H - (z1 + .3) * K), (2 * K, H - (z1 + .72) * K)], fill=stone)
+        R(2 - w / 2, 2 + w / 2, z0, z1, glass)
+        R(2 - w / 2 + .1, 1.95, z0 + .1, z1 - .1, (64, 76, 88))
+        R(2.05, 2 + w / 2 - .1, z0 + .1, z1 - .1, (56, 66, 78))
+        R(1.96, 2.04, z0, z1, (214, 210, 200))
+        R(2 - w / 2, 2 + w / 2, z0 + (z1 - z0) * .62, z0 + (z1 - z0) * .62 + .08, (214, 210, 200))
+    _save(im, out["maru"])
+    # 枕木の並ぶ道床: 線路の向きに 2.4 m（枕木 4 本）× 幅 4.8 m
+    a = 118 + r.normal(0, 20, (512, 256))
+    a = (a + np.roll(a, 1, 0) + np.roll(a, 1, 1)) / 3
+    b = np.stack([a * 1.0, a * .94, a * .86], -1)
+    for i in range(4):
+        x = i * 64 + 20
+        b[146:366, x:x + 24] = np.array((160, 156, 148)) + r.normal(0, 4, (220, 24, 1))
+    _save(Image.fromarray(b.clip(0, 255).astype(np.uint8)), out["sleeper"])
+    # 上野: 壁の白いタイル（30 cm 角）、床の御影石（60 cm 角）。どちらも 2.4 m 四方
+    for k, n, c, j, s in (("utile", 8, (226, 226, 220), (186, 186, 180), 3), ("ufloor", 4, (168, 164, 158), (132, 128, 122), 6)):
+        a = np.full((256, 256, 3), c, float) + r.normal(0, s, (n, n, 1)).repeat(256 // n, 0).repeat(256 // n, 1) + r.normal(0, s * .8, (256, 256, 1))
+        for i in range(n):
+            a[i * 256 // n] = a[:, i * 256 // n] = j
+        _save(Image.fromarray(a.clip(0, 255).astype(np.uint8)), out[k])
+    return out
+
+
 def paints():
     """塗装した面・家とビルの外壁の画像。"""
     import numpy as np
@@ -234,6 +365,34 @@ def sign_uv():
     return _uv
 
 
+def _lit(m, k):
+    """地下の駅の材質: 照明に照らされているように、面の色をそのまま弱く光らせる。"""
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    l = b.inputs["Base Color"].links
+    if l:
+        nt.links.new(l[0].from_socket, b.inputs["Emission Color"])
+    else:
+        b.inputs["Emission Color"].default_value = b.inputs["Base Color"].default_value
+    b.inputs["Emission Strength"].default_value = k
+    return m
+
+
+# 上野駅（地下）の単色: 色 (sRGB)、粗さ、金属、明るさ
+UNDER = dict(u_ceil=((214, 214, 208), .8, 0, .42), u_panel=((236, 236, 230), .5, 0, .5), u_beam=((168, 168, 164), .8, 0, .3), u_bed=((112, 110, 106), .9, 0, .16), u_dark=((40, 42, 46), .6, .2, .12), u_steel=((186, 190, 194), .35, .7, .22),
+             u_green=((34, 122, 72), .5, 0, .4), u_red=((178, 60, 50), .5, 0, .35), u_yellow=((232, 184, 44), .6, 0, .42), u_white=((238, 238, 234), .5, 0, .48), u_glass=((92, 112, 122), .1, 0, .3), u_wood=((150, 112, 78), .6, 0, .32))
+
+
+_uv3 = None
+
+
+def sign3_uv():
+    global _uv3
+    if _uv3 is None:
+        _uv3 = signs3()
+    return _uv3[1]
+
+
 _uv2 = None
 
 
@@ -268,4 +427,14 @@ def build():
     m["signs"] = _image_mat("Joetsu_signs", p, (1, 1, 1), .45)
     sign2_uv()
     m["signs2"] = _image_mat("Joetsu_signs2", _uv2[0], (1, 1, 1), .45)
+    sign3_uv()
+    m["signs3"] = _image_mat("Joetsu_signs3", _uv3[0], (1, 1, 1), .45)
+    si = station_images()
+    m["maru"] = _image_mat("Joetsu_maru", si["maru"], (1, 1, 1), .8)
+    m["sleeper"] = _image_mat("Joetsu_sleeper", si["sleeper"], (1, 1, 1), .95)
+    m |= {k: _lit(bl.principled("Joetsu_" + k, c, q, met, srgb=True), e) for k, (c, q, met, e) in UNDER.items()}
+    m["u_tile"] = _lit(_image_mat("Joetsu_u_tile", si["utile"], (1, 1, 1), .35), .42)
+    m["u_floor"] = _lit(_image_mat("Joetsu_u_floor", si["ufloor"], (1, 1, 1), .4), .34)
+    m["u_signs"] = _lit(_image_mat("Joetsu_u_signs", _uv3[0], (1, 1, 1), .45), .75)
+    m["u_lamp"] = bl.principled("Joetsu_u_lamp", (255, 250, 238), .4, srgb=True, emission=(255, 250, 238), emission_strength=3.0)
     return m

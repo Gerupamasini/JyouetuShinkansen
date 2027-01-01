@@ -9,6 +9,7 @@ from scipy.spatial import cKDTree
 
 import align
 import fit
+import fit_tokyo
 import geo
 import trace
 import whole
@@ -18,16 +19,20 @@ A = whole.table()
 P0_, SEGS, S0, S1 = whole.mainline()
 RAIL = trace.rail()
 JOIN = -139000.0                                 # ここから北は、上り線が下り線の 4.3 m 右を通る。南は東北新幹線をはさんで離れている
+SOUTH = -152709.18466550286                      # 大宮の構内の南の端。ここから東京までは、上り線がまた下り線の 4.3 m 右を通る（Ut 線）
+TOKYO, UENO = round(S0) + 271, round(S0) + 4060  # 東京駅（22番線のホームの中心）と上野駅 [OSM・推]
 MAIN = dict(kind="slab", speed=275)              # [資] 2023 年から大宮〜新潟の最高速度は 275 km/h
-ZONES = [(S0, -150400, 130), (-150400, -147500, 240), (-44700, -42600, 160)]   # [資] 中山トンネルの曲線 160 km/h。大宮の構内と南は [推]
-CENTER = dict(大宮=-151249, 熊谷=-114726, 本庄早稲田=-93535, 高崎=-73997, 上毛高原=-32178, 長岡=62658, 燕三条=86147, 新潟=118178)
+ZONES = [(S0, S0 + 800, 70), (S0 + 800, UENO, 110), (UENO, UENO + 1300, 95), (UENO + 1300, SOUTH, 130), (SOUTH, -150400, 130), (-150400, -147500, 240), (-44700, -42600, 160)]   # [資] 東京〜上野 110 km/h、上野〜大宮 130 km/h、中山トンネルの曲線 160 km/h。東京・大宮の構内と、上野の北の半径 418 m の曲線は [推]
+CENTER = dict(東京=TOKYO, 上野=UENO, 大宮=-151249, 熊谷=-114726, 本庄早稲田=-93535, 高崎=-73997, 上毛高原=-32178, 長岡=62658, 燕三条=86147, 新潟=118178)
 # 線路が 3 本以上並ぶ範囲（駅と、北陸・東北新幹線との並び）。高架橋の幅と架線柱（門形）を、線路の並びから決めて書き出す
-ZONE = [(S0, -142700), (-115160, -114060), (-93930, -93140), (-74860, -69500), (-32640, -31780), (62190, 63280), (85560, 86560), (117300, S1)]
+ZONE = [(S0, S0 + 900), (SOUTH, -142700), (-115160, -114060), (-93930, -93140), (-74860, -69500), (-32640, -31780), (62190, 63280), (85560, 86560), (117300, S1)]
 # ホームの上屋の範囲。電線を吊る梁は、駅のモデルが持つ
-ROOF = dict(大宮=(-151480, -151050), 熊谷=(-114880, -114470), 本庄早稲田=(-93775, -93322), 高崎=(-74125, -73723), 上毛高原=(-32400, -31972), 長岡=(62422, 62868), 燕三条=(85846, 86284), 新潟=(118010, 118437))
+ROOF = dict(東京=(TOKYO - 196, TOKYO + 196), 大宮=(-151480, -151050), 熊谷=(-114880, -114470), 本庄早稲田=(-93775, -93322), 高崎=(-74125, -73723), 上毛高原=(-32400, -31972), 長岡=(62422, 62868), 燕三条=(85846, 86284), 新潟=(118010, 118437))
 
 # ホーム: 駅 → [(始め, 終わり, 左の縁, 右の縁)]。距離は駅の中心から。縁は線路の名前（その線路の側）か、下り線からの右への距離
 PLATFORM = dict(
+    東京=[(-205, 205, "T20", "T21"), (-205, 205, "D", "Ut")],
+    上野=[(-205, 205, "L19", "D"), (-205, 205, "Ut", "L22")],
     大宮=[(-207, 207, "D", "KD"), (-207, 207, "LD", "M4"), (-207, 207, "KU", "Us")],
     熊谷=[(-206, 206, -13.6, "K1"), (-206, 206, "K2", "K3")],
     本庄早稲田=[(-206, 206, -14.2, "H1"), (-206, 206, "H2", 17.8)],
@@ -37,6 +42,7 @@ PLATFORM = dict(
     燕三条=[(-206, 206, -12.2, "T1"), (-206, 206, "T2", "T3")],
     新潟=[(-206, 206, "I1", "D"), (-206, 206, "U", "I4")],
 )
+MAINS = ("D", "U", "Ut")
 EDGE = 1.76                                      # 線路の中心からホームの縁まで
 
 
@@ -76,8 +82,8 @@ class Build:
         PV = self.PV = pvi_all()
         self.runs = A["runs"]
         g, y0 = grades(PV, S0, S1)
-        self.D = Line(P0_, SEGS, g, y0, pair=lambda a, b: int(a + S0 >= JOIN - 1), zones=[(a - S0, b - S0, v) for a, b, v in ZONES], **MAIN)
-        self.D.mark(JOIN - S0, "上り線と並ぶ")
+        self.D = Line(P0_, SEGS, g, y0, pair=lambda a, b: int(a + S0 >= JOIN - 1 or b + S0 <= SOUTH + 1), zones=[(a - S0, b - S0, v) for a, b, v in ZONES], **MAIN)
+        self.D.mark(SOUTH - S0, "大宮の南"), self.D.mark(JOIN - S0, "上り線と並ぶ")
         self._up()
         self._osm()
         self.lines = {"D": self.D, "U": self.U}      # {名前: 線}。名前は Blender のスクリプトでも使う
@@ -116,12 +122,53 @@ class Build:
         self.U = Line((p["x"] - np.sin(p["th"]) * SPACING, p["z"] + np.cos(p["th"]) * SPACING, p["th"]), us, gu, p["y"], pair=-1, **MAIN)
         print(f"本線の長さ 下り {D.L:.1f} 上り（{JOIN:.0f} から） {self.U.L:.1f}")
 
+    def south(self, tokyo, ueno):
+        """大宮の南〜東京の上り線（Ut。23番線の車止め → 大宮の南の端）。tokyo・ueno: 間隔が 4.3 m でない範囲の表 [(下り線の距離, 右へ m)]。両端は 4.3 m。
+        この範囲は水平で、ほかは下り線の真横と同じ高さにする。"""
+        D, segs, gr, at = self.D, [], [], None
+        cum = lambda l: np.r_[0, np.cumsum([q[0] for q in l])]
+        start = None
+        for tab, end in ((tokyo, ueno[0][0]), (ueno, SOUTH)):
+            a, b = tab[0][0], tab[-1][0]
+            q = D.at(b - S0)
+            e = (*self.pt(b, SPACING), q["th"])
+            xy = self.offsets(tab)
+            if start is None:                              # 車止めの向きは、点列の向き
+                start = at = (*xy[0], float(np.arctan2(*(xy[2] - xy[0])[::-1])))
+                self.ut0 = a
+            seg = fit_line(xy, at, e, 14, 6e3, "上り線 東京駅" if a < S0 + 1000 else "上り線 上野駅")
+            segs += seg
+            gr.append((sum(s[0] for s in seg), 0.0, 0.0))
+            d = cut_segs(D.segs, b - S0, end - S0)
+            p = (q["x"], q["z"], q["th"])
+            us = parallel(p, d, SPACING)
+            W = align.walk(e, us, 25)
+            at = tuple(float(v[-1]) for v in W[1:])
+            segs += us
+            g = cut_segs(D.gr, b - S0, end - S0)
+            to = lambda s: np.interp(s, cum(d), cum(us))
+            c = np.unique(np.round(np.r_[cum(g), cum(d)], 6))
+            c = c[np.r_[True, np.diff(c) > .5]]
+            c[-1] = end - b
+            E = cum(g)
+            for u, v in zip(c[:-1], c[1:]):
+                i = min(int(np.searchsorted(E, (u + v) / 2)) - 1, len(g) - 1)
+                l, g0, g1 = g[i]
+                n = float(to(v) - to(u))
+                gr.append((n, *(float((g0 + (g1 - g0) * (w - E[i]) / l) * (v - u) / n) for w in (u, v))))
+        l = Line(start, segs, gr, D.y(tokyo[0][0] - S0), pair=-1, **MAIN)
+        f = lambda s: 0.0 if s <= self.ut0 else l.L if s >= SOUTH - 1 else l.near(*self.pt(s, SPACING))[0]
+        self.ut = f
+        l.opt["zones"] = [(f(a), f(b), v) for a, b, v in ZONES if b <= SOUTH + 1]
+        print(f"上り線（東京〜大宮の南） {l.L:.1f}  北の端の高さ {l.y(l.L):.3f}（下り線 {D.y(SOUTH - S0):.3f}）")
+        return l
+
     # ---- 座標 ----
     def _osm(self):
         """OSM の下り線を基準に、横のずれを保ったまま、合わせた線形の上へ点列を移すための表。越後湯沢〜浦佐は、作ったときの表のまま。"""
         op, os_ = osm_down()
         ok = (os_ > -1800) & (os_ < 32000)
-        P, _ = fit.down()
+        P = fit_tokyo.points()[::-1]
         D = self.D
         _, at = align.dist(P[:, 0], P[:, 1], D.S, D.X, D.Z, D.T)
         at = np.maximum.accumulate(at) + np.arange(len(at)) * 1e-6
@@ -310,8 +357,8 @@ def _chain(B, k, s):
     """線 k の距離 s の、下り線での距離。"""
     if k == "D":
         return s + S0
-    if k == "U":
-        return s + B.ubase
+    if k in B.base:
+        return s + B.base[k]
     l = B.lines[k]
     return B.D.near(np.interp(s, l.S, l.X), np.interp(s, l.S, l.Z))[0] + S0
 
@@ -321,14 +368,14 @@ def widths(B):
 
     line.opt["deck"] = [(距離, 左, 右)]。-1 は高欄のある端。隣り合う点の間は直線でつなぐ。"""
     N = B.near_ = Near(B)
-    B.ubase = JOIN + (B.D.near(B.U.X[-1], B.U.Z[-1])[0] + S0 - JOIN - B.U.L) / 2
+    B.base = dict(U=JOIN + (B.D.near(B.U.X[-1], B.U.Z[-1])[0] + S0 - JOIN - B.U.L) / 2, Ut=B.ut0)
     for k, l in B.lines.items():
         st = l.opt.get("structure") or []
         if l.opt.get("kind") == "narrow" or not any(q[2] == "viaduct" for q in st):
             continue
         s = np.unique(np.r_[np.arange(0, l.L, 5.0), l.L])
-        if k in "DU":                                    # 本線は、線路の並ぶ範囲だけ
-            q = s + (S0 if k == "D" else B.ubase)
+        if k in MAINS:                                   # 本線は、線路の並ぶ範囲だけ
+            q = s + (S0 if k == "D" else B.base[k])
             s = s[np.any([(q >= a - 60) & (q <= b + 60) for a, b in ZONE], axis=0)]
         E = np.full((len(s), 2), np.nan)
         touch = np.zeros(len(s), bool)
@@ -372,7 +419,7 @@ def widths(B):
                 if all(g) and s[i] - a[0] < 400:
                     continue
             out.append((float(s[i]), float(E[i, 0]), float(E[i, 1])))
-        if k in "DU":                                    # 範囲と範囲の間は、ふつうの複線
+        if k in MAINS:                                   # 範囲と範囲の間は、ふつうの複線
             plain = (-1.0, SPACING / 2) if k == "D" else (SPACING / 2, -1.0)
             res = out[:1]
             for q in out[1:]:

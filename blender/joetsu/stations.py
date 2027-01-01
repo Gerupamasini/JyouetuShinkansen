@@ -17,18 +17,20 @@ TOP, EDGE = 1.25, 1.76
 D = LINES["D"]
 
 
-def frame(key):
-    return Frame("D", float(T["center"][STATIONS[key]["name"]]))
-
-
 class Station:
-    def __init__(self, key, lod):
-        self.q, self.lod, self.m, self.F = STATIONS[key], lod, Model(TILE), frame(key)
+    board, leds = "signs2", ("led",)                              # 看板の画像と、発車案内の名前
+
+    def __init__(self, key, lod, q=None):
+        self.q, self.lod, self.m = q or STATIONS[key], lod, Model(TILE)
         self.key, self.c = key, float(T["center"][self.q["name"]])
+        self.F = Frame("D", self.c)
         x = np.linspace(-15, 15, 4)
         lo = [self.F.ground(x, x * 0 - o) for o in (self.q["base"]["left"] - 4, self.q["base"]["right"] + 4)]
         self.G = [float(np.median(v)) for v in lo]              # 地面の高さ（左、右）
         self._off = {}
+
+    def uv(self):
+        return sign2_uv()
 
     def off(self, k):
         """線 k の、下り線から右への距離とレール面の高さの差（x の関数）。"""
@@ -71,7 +73,7 @@ class Station:
         for u, v, c in holes:
             g = g.difference(box(u, -c - 1.5, v, -c + 1.5))
         m.solid(g, -1.0, TOP, "asphalt", "concrete")
-        lane = lambda mat, u, v, z: m.solid(strip(u, v), z - .01, z, mat)
+        lane = lambda mat, u, v, z: m.quads(mat, np.stack([np.c_[x[:-1], -v[:-1], 0 * x[1:] + z], np.c_[x[1:], -v[1:], 0 * x[1:] + z], np.c_[x[1:], -u[1:], 0 * x[1:] + z], np.c_[x[:-1], -u[:-1], 0 * x[1:] + z]], 1))
         inner = []
         for f, e, s in ((L, left, 1), (R, right, -1)):
             if isinstance(e, str):
@@ -98,7 +100,7 @@ class Station:
             P.slab(m, "roofwhite", w, TOP + 2.8, TOP + 2.95, "alu")
         if lod:
             return
-        uv = sign2_uv()
+        uv = self.uv()
         for e, s in inner:
             f = fl if s > 0 else fr
             y = lambda v, d: -(float(f(v)) + s * d)
@@ -110,11 +112,11 @@ class Station:
                 w = np.array(p) * (1 - t) + np.array(r) * t
                 m.beam("white", np.c_[w, np.full(6, TOP)], np.c_[w, np.full(6, TOP + 1.05)], .03, .03, caps=False)
             for v in np.arange(x[0] + 22, x[-1] - 20, 52.0):
-                for dx, k, w, h, zc in ((0, "led", 3.6, .62, 3.3), (18, "nb_" + self.key, 2.9, .88, 3.2)):
+                for dx, k, w, h, zc in ((0, self.leds[0], 3.6, .62, 3.3), (18, "nb_" + self.key, 2.9, .88, 3.2)):
                     u, c = v + dx, y(v + dx, 2.7)
                     m.box("black", (u - .09, c - w / 2 - .04, TOP + zc - h / 2 - .04), (u + .09, c + w / 2 + .04, TOP + zc + h / 2 + .04))
                     for d in (-1, 1):
-                        m.sign("signs2", (u + d * .1, c, TOP + zc), w, h, (0, d, 0), uv[k]).tube("frame", (u, c + d * w * .42, TOP + zc), (u, c + d * w * .42, 6.7), .03, 5)
+                        m.sign(self.board, (u + d * .1, c, TOP + zc), w, h, (0, d, 0), uv[k]).tube("frame", (u, c + d * w * .42, TOP + zc), (u, c + d * w * .42, 6.7), .03, 5)
         for v in np.arange(x[0] + 12, x[-1] - 12, 26.0):          # ベンチと自動販売機
             if any(u - 5 < v < w + 2 for u, w, _ in holes) or any(u - 5 < v < u + 13 for u in q["waiting"]):
                 continue

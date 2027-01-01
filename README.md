@@ -1,10 +1,11 @@
 # 上越新幹線シミュレーター
 
-上越新幹線の全線（大宮〜新潟、269.4 km）とガーラ湯沢支線、越後湯沢〜浦佐で並んで走る上越線を、ブラウザで運転できるシミュレーターです。
+上越新幹線の列車が走る東京〜新潟の全線（300.8 km。東京〜大宮は東北新幹線の線路）とガーラ湯沢支線、越後湯沢〜浦佐で並んで走る上越線を、ブラウザで運転できるシミュレーターです。
 [Gerupamasini/Train-](https://github.com/Gerupamasini/Train-) から、上越新幹線に関係するものだけを移しました。
 
 | | |
 | --- | --- |
+| ![東京駅](models/joetsu/renders/sim_tokyo.jpg) | ![上野駅の地下ホーム](models/joetsu/renders/sim_ueno.jpg) |
 | ![全体マップ](models/joetsu/renders/sim_map.jpg) | ![大宮駅](models/joetsu/renders/sim_omiya.jpg) |
 | ![長岡駅](models/joetsu/renders/sim_nagaoka.jpg) | ![新潟駅](models/joetsu/renders/sim_niigata.jpg) |
 | ![防音壁を嵩上げした高架橋（熊谷付近）](models/joetsu/renders/sim_viaduct.jpg) | ![赤谷川橋梁](models/joetsu/renders/sim_akaya.jpg) |
@@ -35,9 +36,9 @@ node --test tests/sim/*.test.mjs
 
 | 形式 | 両数 | 塗装 | 走る線路 |
 | --- | --- | --- | --- |
-| E4 系「Max」 | 8・16 | 朱鷺色の帯、山吹色の帯 | 新幹線（はじめに 8 本） |
+| E4 系「Max」 | 8・16 | 朱鷺色の帯、山吹色の帯 | 新幹線（はじめに 10 本） |
 | E1 系「Max」 | 12 | 朱鷺色の帯（M4 編成）、登場時のピーコックグリーンの帯（M1 編成） | 新幹線（はじめに 1 本、新潟発のとき） |
-| E2 系 0 番台 | N 編成 8、J 編成 10 | N 編成は真紅の帯、J 編成はつつじピンクの帯 | 新幹線（はじめに 5 本） |
+| E2 系 0 番台 | N 編成 8、J 編成 10 | N 編成は真紅の帯、J 編成はつつじピンクの帯 | 新幹線（はじめに 6 本） |
 | E5 系 | 10 | 常盤グリーン・飛雲ホワイト（U 編成） | 新幹線（はじめに 1 本、臨時） |
 | E6 系 | 7 | 茜色・飛雲ホワイト（Z 編成） | 新幹線（はじめに 1 本、臨時） |
 | 115 系 1000 番台 | 3・6 | 1 次・2 次・3 次新潟色、懐かしの新潟色 | 上越線 越後湯沢〜浦佐（はじめに 1 本、普通） |
@@ -67,23 +68,23 @@ node --test tests/sim/*.test.mjs
 
 ## 容量
 
-リポジトリのファイルは約 846 MB、公開するサイトは約 810 MB です（GitHub Pages の上限は 1 GB。1 MB = 100 万バイト）。
+リポジトリのファイルは約 875 MB、公開するサイトは約 837 MB です（GitHub Pages の上限は 1 GB。1 MB = 100 万バイト）。
 
 | 内容 | 場所 | 大きさ |
 | --- | --- | ---: |
 | E4 系（2 塗装 × 8・16 両、詳細版と軽量版） | `models/e4/game` | 175.2 MB |
-| 駅・高架橋・街並み（駅 53.4、街並み 30.7、高架橋など 29.9） | `models/joetsu/game` | 114.0 MB |
+| 駅・高架橋・街並み（駅 69.4、街並み 30.7、高架橋など 29.9） | `models/joetsu/game` | 130.0 MB |
 | E1 系（2 塗装 × 12 両、詳細版と軽量版） | `models/e1/game` | 109.5 MB |
 | E2 系（N 編成 8 両・J 編成 10 両、詳細版と軽量版） | `models/e2/game` | 102.1 MB |
 | E5 系（10 両、詳細版と軽量版） | `models/e5/game` | 45.7 MB |
 | E6 系（7 両、詳細版と軽量版） | `models/e6/game` | 39.6 MB |
 | 115 系（4 塗装、詳細版と軽量版） | `models/ec115/game` | 86.1 MB |
 | E129 系（A 編成 2 両・B 編成 4 両、詳細版と軽量版） | `models/e129/game` | 54.5 MB |
-| 沿線の空中写真 | `site/sim/routes/joetsu/photo` | 43.4 MB |
-| 地形（標高・土地利用） | `site/sim/routes/joetsu/land` | 18.9 MB |
+| 沿線の空中写真 | `site/sim/routes/joetsu/photo` | 51.4 MB |
+| 地形（標高・土地利用） | `site/sim/routes/joetsu/land` | 20.8 MB |
 | 線路・設備・建物・樹木の部品 | `models/{track,wayside,building,tree}/game` | 10.3 MB |
 | 空（HDRI） | `models/shared/hdri` | 5.5 MB |
-| 地図・建物の輪郭・線形など | `site/sim/routes/joetsu` のほか | 3.9 MB |
+| 地図・建物の輪郭・線形など | `site/sim/routes/joetsu` のほか | 5.2 MB |
 | プログラムと地面の画像 | `site/sim/js`・`assets` | 1.2 MB |
 | Blender で作り直すための素材とスクリプト（サイトには載らない） | `models/*/textures`・`blender`・`tools` | 約 34 MB |
 
@@ -110,7 +111,7 @@ pip install numpy scipy pillow pyproj shapely rasterio mapbox-vector-tile
 ```
 
 ```bash
-python3 tools/joetsu/fetch.py && python3 tools/joetsu/route.py
+python3 tools/joetsu/fetch.py && python3 tools/joetsu/route.py && python3 tools/joetsu/tokyo.py
 ```
 
 ```bash
