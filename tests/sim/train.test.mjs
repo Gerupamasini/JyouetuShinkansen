@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Network } from "../../site/sim/js/network.js";
 import { Train } from "../../site/sim/js/train.js";
-import { VEHICLES, pairUnits } from "../../site/sim/js/vehicles.js";
+import { VEHICLES, isCar, pairUnits } from "../../site/sim/js/vehicles.js";
 
 const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) <= eps, `${msg || ""} ${a} != ${b} (±${eps})`);
 function straight(len, kind = "narrow", dy = 0) {
@@ -20,7 +20,7 @@ const put = (net, id, edge, s, units, dir = 1) => {
 };
 const run = (t, sec, dt = 0.05, others = []) => { for (let i = 0; i < sec / dt; i++) t.step(dt, others); };
 
-for (const [id, kind, accel] of [["ec115", "narrow", 2.0], ["e129", "narrow", 2.0], ["e4", "slab", 1.65], ["e1", "slab", 1.6], ["e2", "slab", 1.6], ["e5", "slab", 1.71], ["e6", "slab", 1.71]]) {
+for (const [id, kind, accel] of [["ec115", "narrow", 2.0], ["e129", "narrow", 2.0], ["e4", "slab", 1.65], ["s200", "slab", 1.5], ["e1", "slab", 1.6], ["e2", "slab", 1.6], ["e5", "slab", 1.71], ["e6", "slab", 1.71]]) {
   test(`${id}: 起動加速度と最高速度`, () => {
     const { net, e } = straight(60000, kind);
     e.limits = [{ s0: 0, s1: e.length, v: 999 }];
@@ -58,7 +58,7 @@ test("上り勾配では加速が鈍り、ブレーキなしの停車位置か�
 });
 
 test("自動運転は駅の停止位置に 50 cm 以内で止まり、発車する", () => {
-  for (const [id, kind, len] of [["ec115", "narrow", 60], ["e129", "narrow", 80], ["e4", "slab", 220], ["e1", "slab", 320], ["e2", "slab", 270], ["e5", "slab", 270], ["e6", "slab", 170]]) {
+  for (const [id, kind, len] of [["ec115", "narrow", 60], ["e129", "narrow", 80], ["e4", "slab", 220], ["s200", "slab", 320], ["e1", "slab", 320], ["e2", "slab", 270], ["e5", "slab", 270], ["e6", "slab", 170]]) {
     const { net, e } = straight(14000, kind);
     const st = net.addStation(e, 11000, { len });
     const t = put(net, id, e, 200);
@@ -126,6 +126,33 @@ test("E2 系: 車両の並びが GLB と合い、塗装と両数がそろって�
   near(def.power(10) * 10, 9600, 1e-6);
   assert.deepEqual(pairUnits(def, { variant: "n", units: 10 }, { variant: "n" }), { variant: "n", units: 8 });
   assert.deepEqual(pairUnits(def, { variant: "n", units: 10 }, { units: 10 }), { variant: "j", units: 10 });
+});
+
+test("200 系: 2 種類の編成の並びが GLB と合い、塗装と両数がそろって替わり、灯がそろっている", () => {
+  const def = VEHICLES.s200;
+  for (const [v, n, len] of [["f3", 12, 300.3], ["k43", 10, 250.3]]) {
+    const { cars, length } = def.consist(def.unitsOf[v]);
+    near(length, len, 1e-6);
+    assert.deepEqual(cars.map((q) => q.node), Array.from({ length: n }, (_, i) => `Car${n - i}`));
+    near(cars[0].c + cars[0].ends[0], length / 2, 1e-6);
+    for (const lod of ["", "_lod1"]) {
+      const buf = readFileSync(new URL(`../../models/s200/game/s200_${v}${lod}.glb`, import.meta.url));
+      const { nodes, materials, extensions } = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString("utf8"));
+      for (const q of cars) {
+        const roots = nodes.filter((x) => isCar(x.name, q.node)), k = roots[0];
+        assert.equal(roots.length, 1, `${v}${lod} ${q.node}: 車両の根元が ${roots.length} 個`);
+        assert.match(k.name, /_2\d\d_\d+$/);
+        near(k.translation?.[0] || 0, q.c, 0.002, k.name);
+        assert.equal(k.rotation ? -1 : 1, q.sgn, k.name);
+        for (const i of [0, 1]) near(nodes.find((x) => x.name === `${q.node}_Bogie${i + 1}`).translation[0], q.b[i], 0.002, `${k.name} の台車`);
+      }
+      for (const no of [1, n]) for (const e of "ab") for (const r of ["lamp", "red"]) for (const s of "LR") assert.ok(nodes.some((x) => x.name === `Car${no}_${e}_Lamp_${r}_${s}`), `${v}${lod} ${no} ${e} ${r} ${s}`);
+      assert.deepEqual(extensions.KHR_materials_variants.variants.map((q) => q.name).sort(), ["Forward", "Off", "Reverse"]);
+      for (const m of ["lamp_on", "red_on"]) assert.ok(materials.some((k) => k.name === `S200_${m}`), `${v}${lod} ${m}`);
+    }
+  }
+  assert.deepEqual(pairUnits(def, { variant: "f3", units: 10 }, { variant: "f3" }), { variant: "f3", units: 12 });
+  assert.deepEqual(pairUnits(def, { variant: "f3", units: 10 }, { units: 10 }), { variant: "k43", units: 10 });
 });
 
 test("E1 系: 12 両の並びが GLB と合い、台車の位置と灯の材質・目印がそろっている", () => {

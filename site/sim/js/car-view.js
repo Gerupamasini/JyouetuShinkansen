@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { loadGLTF } from "./kit.js";
 import { noise } from "./ground.js";
 import { LampGlow, lampSet, lampSpots } from "./lamps.js";
+import { isCar } from "./vehicles.js";
 
 /** 同じ材質の形を 1 つにまとめる。たくさん使い回している形（座席など）は InstancedMesh のままにする */
 function pack(items) {
@@ -82,7 +83,7 @@ async function dissect(gltf, nodes) {
     if (name) {
       root = null;
       gltf.scene.traverse((o) => {
-        if (!root && !o.isMesh && (o.userData.name || o.name).startsWith(`${name}_`) && /^Car\d+_(E\d|Kumoha|Moha|Kuha)/.test(o.userData.name || o.name)) root = o;
+        if (!root && !o.isMesh && isCar(o.userData.name || o.name, name)) root = o;
       });
       if (!root) throw new Error(`車両 ${name} が見つかりません`);
     }

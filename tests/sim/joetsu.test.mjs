@@ -427,10 +427,10 @@ test("列車の呼び名: E1 系・E4 系だけに Max が付き、使用車両�
 });
 
 test("保存した路線を開く: あとから加わった形式だけを 1 度足し、撤去した列車は戻さない", () => {
-  const start = route.trains, added = ["e5", "e6", "e1", "e129"], old = start.filter((d) => !added.includes(d.model)), ids = (l) => l.map((d) => d.model);
+  const start = route.trains, added = ["e5", "e6", "e1", "e129", "s200"], old = start.filter((d) => !added.includes(d.model)), ids = (l) => l.map((d) => d.model);
   assert.deepEqual(ids(newcomers(start, old)), added);
   assert.deepEqual(newcomers(start, start), []);
-  assert.deepEqual(ids(newcomers(start, old, ["e4", "e2", "ec115", "e5", "e6"])), ["e1", "e129"]); // E5 系・E6 系を撤去したあとに、E1 系・E129 系が加わった
+  assert.deepEqual(ids(newcomers(start, old, ["e4", "e2", "ec115", "e5", "e6"])), ["e1", "e129", "s200"]); // E5 系・E6 系を撤去したあとに、E1 系・E129 系・200 系が加わった
   assert.deepEqual(newcomers(start, old, ["e4", "e2", "ec115", ...added]), []); // 全部撤去したあと
   assert.deepEqual(ids(newcomers(start, [])), added); // 前からある形式を全部撤去していた
 });
