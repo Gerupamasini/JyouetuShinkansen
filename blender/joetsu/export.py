@@ -48,6 +48,10 @@ def far(key):
     """詳細版にする距離と、見せる距離 (m)。"""
     if key.startswith("town"):
         return dict(near=250, far=7000)
+    if key.startswith("tokyo"):
+        return dict(near=250, far=9000)
+    if key == "ueno":                                      # 地下。inside: 日光を当てない
+        return dict(near=250, far=1200, inside=1)
     return dict(near=350, far=9000) if key in ("yuzawa", "yuzawa_east", "gala", "urasa", *STATIONS) else dict(near=300, far=6000)
 
 

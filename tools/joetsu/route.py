@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import geo                                              # noqa: E402
 import layout                                           # noqa: E402
 import ops                                              # noqa: E402
-from builder import CENTER, JOIN, PLATFORM, S0, S1, ZONE, Build, beams, widths, wires   # noqa: E402
+from builder import CENTER, JOIN, PLATFORM, S0, S1, SOUTH, ZONE, Build, beams, widths, wires   # noqa: E402
 from line import DATA, OUT, SPACING, Net, lay, profile_xy   # noqa: E402
 
 # 越後湯沢〜浦佐の構造物。高架橋（deck）は専用モデル。ほかの区間は alignment.json の runs（profile.py が OSM と標高から作る）
@@ -33,7 +33,7 @@ BARE = [(-455, 520), (1576, 1700), (6172, 6332), (10442, 10564), (11200, 11272),
 
 def structure(B):
     """本線の構造物 [(始め, 終わり, 種類, 架線柱なし)]（下り線の距離）。"""
-    kind = dict(T="tunnel", B="viaduct", E="earth")
+    kind = dict(T="tunnel", B="viaduct", E="earth", W="wall", X="box")
     runs = [(a, b, kind[k]) for a, b, k, _ in B.runs if b <= -900 or a < -900] + MID + [(a, b, kind[k]) for a, b, k, _ in B.runs if b > 30800]
     out = []
     for a, b, k in runs:
@@ -81,16 +81,18 @@ def spans(B, st):
 
 def main():
     B = Build()
-    for f in (layout.yuzawa, layout.urasa, layout.omiya, layout.plain, layout.takasaki, layout.niigata, layout.joetsu):
+    for f in (layout.yuzawa, layout.urasa, layout.omiya, layout.tokyo, layout.plain, layout.takasaki, layout.niigata, layout.joetsu):
         f(B)
-    D, U, Us = B.D, B.U, B.lines["Us"]
+    D, U, Ut = B.D, B.U, B.lines["Ut"]
     st = structure(B)
     D.opt["structure"] = [(a - S0, b - S0, *k) for a, b, *k in st]
     conv = lambda s: 0.0 if s == JOIN else U.L if s == S1 else B.us(s)      # 上り線の境目は、下り線の真横の位置
     U.opt["structure"] = [(conv(max(a, JOIN)), conv(b), *k) for a, b, *k in st if b > JOIN + 1]
+    Ut.opt["structure"] = [(B.ut(a), B.ut(b), *k) for a, b, *k in st if a < SOUTH - 1]
     sp = spans(B, st)
     D.opt["spans"] = [(a - S0, b - S0, [v - S0 for v in l]) for a, b, l in sp]
     U.opt["spans"] = [(conv(max(a, JOIN)), conv(b), [conv(v) for v in l if v > JOIN]) for a, b, l in sp if b > JOIN + 1]
+    Ut.opt["spans"] = [(B.ut(a), B.ut(b), [B.ut(v) for v in l]) for a, b, l in sp if b < SOUTH]
     for k in ("Us", "KD", "KU", "B1", "HD", "Dy", "Uy"):
         l = B.lines[k]
         l.opt["structure"] = [(0, l.L, "viaduct", 1)]
@@ -108,14 +110,14 @@ def main():
                 del left[k]
     trains = ops.operate(B, net)
 
-    data = dict(v=1, id="joetsu", name="上越新幹線 大宮〜新潟・ガーラ湯沢", origin=dict(lat=geo.ORIGIN[0], lon=geo.ORIGIN[1], crs="EPSG:6676"), net=net.json(), gantries=gantry, trains=trains)
+    data = dict(v=1, id="joetsu", name="上越新幹線 東京〜新潟・ガーラ湯沢", origin=dict(lat=geo.ORIGIN[0], lon=geo.ORIGIN[1], crs="EPSG:6676"), net=net.json(), gantries=gantry, trains=trains)
     os.makedirs(OUT, exist_ok=True), os.makedirs(DATA, exist_ok=True)
     path = os.path.join(OUT, "route.json")
     json.dump(data, open(path, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(path, f"{os.path.getsize(path) / 1e3:.0f} kB  節点 {len(net.nodes)} 線路 {len(net.edges)} 駅 {len(net.stations)} 信号 {len(net.signals)} 門形 {len(gantry)}")
 
     # Blender のスクリプト用に、線路の中心の点列（駅のまわりは 5〜10 m おき、ほかは 100 m おき）を書いておく
-    tr, base = {}, dict(D=S0, U=-1500.0 - B.us(-1500.0))
+    tr, base = {}, dict(D=S0, U=-1500.0 - B.us(-1500.0), Ut=B.ut0)
     keep = [(c - 1900, c + 1900) for c in CENTER.values()] + [(-1500, 31700)]
     for k, l in B.lines.items():
         s = np.unique(np.r_[np.arange(0, l.L, 5 if l.L < 4000 else 10), l.L])

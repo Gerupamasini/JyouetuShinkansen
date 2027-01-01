@@ -9,12 +9,13 @@ import geo
 import osm
 import trace
 from line import F, Line, R, chain, cut_segs, fit_line, grades, profile, profile_xy, scaled
-from builder import CENTER, RAIL, S0, S1, SPACING, ground, lateral, table
+from builder import CENTER, RAIL, S0, S1, SOUTH, SPACING, ground, lateral, table
 
 NEAR = dict(pitch=14, lam=6e3)
 own = lambda l: [(0, l.L, "deck", 1)]              # 高架橋も専用モデル（越後湯沢・浦佐）
 deck = lambda l: [(0, l.L, "viaduct", 1)]
 earth = lambda l: [(0, l.L, "earth", 1)]
+box = lambda l: [(0, l.L, "box")]                # 地下駅（上野）
 
 
 def _path(xy, end, name):
@@ -24,26 +25,81 @@ def _path(xy, end, name):
     return np.r_[xy, q[i + 1:]]
 
 
+def _scissors(B, name, keys, a, b, structure):
+    """両渡り線。下り線の距離 a〜b で、下り線 → 上り線（keys[0]）と、上り線 → 下り線（keys[1]）が交わる。"""
+    D, U = B.D, B.lines["Ut"]
+    for k, P, da, Q, db in ((keys[0], D, 0, U, SPACING), (keys[1], U, SPACING, D, 0)):
+        n = f"{name} {k}"
+        B.add(k, B.cross(P, B.pt(a, da), Q, B.pt(b, db), n), a=(P, n + "a", 1), b=(Q, n + "b", -1), structure=structure)
+
+
+# 東京駅の 23番線（上り本線）の、22番線からの離れ（22番線の車止めからの距離）[OSM]
+T23 = [(20, 9.5), (60, 11.4), (100, 13.7), (140, 16.0), (180, 17.5), (220, 17.9), (260, 17.6), (300, 16.9), (340, 15.7), (380, 14.1), (420, 12.0), (460, 9.8), (500, 7.9), (540, 6.5), (580, 5.45), (620, 4.75), (660, 4.4), (700, SPACING)]
+# 上野駅の上り本線（駅の中心からの距離）[OSM]
+U21 = [(-420, SPACING), (-400, SPACING), (-208, 7.2), (208, 7.2), (380, SPACING), (388, SPACING)]
+
+
+def tokyo(B):
+    """東京: 島式ホーム 2 面 4 線の終点。西から 20・21・22（D）・23番線（Ut）。上野: 地下の島式ホーム 2 面 4 線。西から 19（L19）・20（D）・21（Ut）・22番線（L22）。"""
+    D, y = B.D, B.D.y(0)
+    u = CENTER["上野"]
+    U = B.add("Ut", B.south([(S0 + s, d) for s, d in T23], [(u + s, d) for s, d in U21]))
+    B.ends["Ut"] = {"b": (B.lines["Us"], "a", -1)} if "Us" in B.lines else {}
+
+    def stub(key, name, base, b, s0, d1, d0, tail, phi, R0):
+        """車止め（s0）から来て、線 base の b（下り線の距離）に合わさる線。d1: ホームでの位置、d0(s): 合わさる線の位置、tail: 車止めの側の位置の表"""
+        s = np.arange(S0 + s0, b + .1, 4.0)
+        d = d0(s) + lateral(b - s, d1 - d0(b - 200), phi, R0)[0]
+        if tail:
+            k = s < S0 + tail[-1][0]
+            d[k] = np.interp(s[k] - S0, *np.array(tail).T)
+            d = np.convolve(np.pad(d, 12, "edge"), np.hanning(25) / np.hanning(25).sum(), "valid") * k + d * ~k
+        xy = B.offsets((s, d))
+        sb = base.mark(base.near(*xy[-1])[0], name + "b")
+        st = (*xy[0], float(np.arctan2(*(xy[2] - xy[0])[::-1])))
+        seg = fit_line(xy, st, B.pose(base, sb), 14, 6e3, name)
+        L = sum(q[0] for q in seg)
+        return B.add(key, Line(st, seg, [(L, 0.0, 0.0)], y, kind="slab", turnout=lambda a, b: b > L - 1, speed=70), b=(base, name + "b", -1), structure=deck)
+
+    zero = lambda s: 0.0 * np.asarray(s, float)
+    b21 = S0 + 700
+    p21 = lambda s: lateral(b21 - np.asarray(s, float), -4.6, .06, 500)[0]
+    T21 = stub("T21", "東京 21番線", D, b21, 20, -4.6, zero, None, .06, 500)
+    stub("T20", "東京 20番線", T21, S0 + 632, 20, -20.0, p21, [(20, -15.8), (60, -17.4), (100, -18.7), (160, -19.6), (240, -20.0), (300, -20.0)], .095, 420)
+    _scissors(B, "東京", ("c1", "c2"), S0 + 745, S0 + 830, deck)
+
+    # 上野
+    for key, base, n, d0, h in (("L19", D, "上野 19番線", zero, -15.2), ("L22", U, "上野 22番線", lambda s: np.interp(s - u, *np.array(U21).T), 14.0)):
+        s = np.arange(u - 384, u + 384.1, 4.0)
+        a, b = lateral(s - s[0], h, .11, 350)[0], lateral(s[-1] - s, h, .11, 350)[0]
+        d = d0(s) + np.where(s < u, a, b)
+        xy = B.offsets((s, d))
+        near = lambda q: base.near(*q)[0]
+        B.add(key, B.loop(xy, base, near(xy[0]), near(xy[-1]), n, pitch=14, lam=6e3, speed=60), **B.ab(base, n), structure=box)
+    _scissors(B, "上野", ("v1", "v2"), u - 500, u - 424, lambda l: [(0, l.L, "tunnel")])
+    _scissors(B, "上野北", ("v3", "v4"), u + 392, u + 466, box)
+
+
 def omiya(B):
     """大宮: 島式ホーム 3 面 6 線。西から 上越下り（D）・東北下り（KD）・中線 2 本（LD, M4）・東北上り（KU）・上越上り（Us）。"""
     c, D, U = CENTER["大宮"], B.D, B.U
     pt = lambda s, d: B.pt(c + s, d)
     J = -139000.0
     ch = lambda ways, a: chain(ways, np.array(a, float), RAIL)
-    # 上り線（南の端 → 大宮 → JOIN）
-    a0 = pt(S0 - c, 4.4)
+    # 上り線（構内の南の端 → 大宮 → JOIN）
+    a0 = pt(SOUTH - c, SPACING)
     p = _path(ch([144526155, 1484423256, 358689553, 358689549, 178123587], a0), B.pt(J + 600, 5), "上越新幹線")
-    p = B.remap(p[np.argmin(np.hypot(*(p - a0).T)):])
+    p = np.r_[[a0], B.remap(p[np.argmin(np.hypot(*(p - a0).T)):])[2:]]
     e = U.at(0)
     i = int(np.argmin(np.hypot(*(p - [e["x"], e["z"]]).T)))
     p = np.r_[p[:i - 10], [[e["x"], e["z"]]]]
-    st = (*p[0], D.at(0)["th"])
+    st = (*p[0], D.at(SOUTH - S0)["th"])
     seg = fit_line(p, st, (e["x"], e["z"], e["th"]), 45, 6e4, "大宮 上り線", iters=16)
     gr = _follow(B, st, seg, B.PV, e["y"])
-    Us = B.add("Us", Line(st, seg, *gr, kind="slab", speed=240, zones=None), b=(U, "a", -1))
+    Us = B.add("Us", Line(st, seg, *gr, kind="slab", speed=240, zones=[(0, 2300, 130)]), b=(U, "a", -1))
     # 東北新幹線の下り・上り。分かれたあとは 2 km ほどで終わる
     N = [(-146300, table(B.PV, -146300)), (-144800, 18.6), (-143000, 18.2), (-141500, 19.0)]
-    PV = [q for q in B.PV if q[0] < -146400] + N
+    PV = [q for q in B.PV if SOUTH - 1 < q[0] < -146400] + N
     kd = B.remap(ch([178123598, 672492345, 898407478, 360140938, 360140952, 358689560, 358689568], pt(-601, 0)))
     KD = B.add("KD", B.branch(kd, D, pt(-601, 0), "大宮 17番線・東北下り", B.beside(PV), pitch=30, lam=3e4, speed=240, rv=15000), a=(D, "大宮 17番線・東北下りa", 1))
     ku = B.remap(ch([360140942, 672492346, 898407477, 328353336, 360140951, 358689558, 178123601], pt(-640, 9.6)))
@@ -63,8 +119,8 @@ def omiya(B):
 def _follow(B, st, seg, PV, y1):
     """線 (st, seg) の縦断を、下り線の真横の高さに合わせる。終点の高さは y1 にそろえる。"""
     L = sum(s[0] for s in seg)
-    q = B.beside([(s, y) for s, y in PV if S0 < s < -139000.0 - 50])(st, seg)
-    q = [(0.0, PV[0][1])] + [(a, y) for a, y in q if 5 < a < L - 5] + [(L, y1)]
+    q = B.beside([(s, y) for s, y in PV if SOUTH + 1 < s < -139000.0 - 50])(st, seg)
+    q = [(0.0, table(PV, SOUTH))] + [(a, y) for a, y in q if 5 < a < L - 5] + [(L, y1)]
     return grades(q, 0, L)
 
 

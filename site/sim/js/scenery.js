@@ -7,8 +7,16 @@ const dispose = (m) => {
   m.dispose();
 };
 
+/** 地下の駅の材質: 日光を当てない（影の計算の範囲の外でも明るくならないようにする） */
+const sunless = (m) => {
+  m.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin.replace("( NUM_DIR_LIGHTS > 0 )", "( 0 > 1 )"));
+  };
+  m.customProgramCacheKey = () => "sunless";
+};
+
 export class Scenery {
-  /** items: [{model, key, x, y, z, yaw（向き。省略すると 0）, r（半径 m）, near（詳細版にする距離）, far（見せる距離）}]、url(model, key) → {full, lite} */
+  /** items: [{model, key, x, y, z, yaw（向き。省略すると 0）, r（半径 m）, near（詳細版にする距離）, far（見せる距離）, inside（地下の駅）}]、url(model, key) → {full, lite} */
   constructor(scene, items, url) {
     this.root = new THREE.Group();
     this.root.name = "scenery";
@@ -33,8 +41,11 @@ export class Scenery {
         if (old && old !== o.material) {
           dispose(o.material);
           o.material = old;
-        } else this.mats.set(id, o.material);
-        o.castShadow = !k && !o.material.transparent;
+        } else {
+          this.mats.set(id, o.material);
+          if (q.inside && o.material.isMeshStandardMaterial) sunless(o.material);
+        }
+        o.castShadow = !k && !q.inside && !o.material.transparent;
         o.receiveShadow = true;
         if (o.material.map) o.material.map.anisotropy = 8;
       });

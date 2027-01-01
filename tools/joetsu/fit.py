@@ -96,8 +96,9 @@ def curve(pi, a, b, k, l):
     return T, R * abs(d) + l, l
 
 
-def solve(P, w, start, C, fixed=None, rounds=2):
-    """接線（向きと位置）と曲線（半径・緩和曲線長）を、点列 P に合わせる。返り値 [(L, k0, k1)], 曲線の表, ずれ"""
+def solve(P, w, start, C, fixed=None, rounds=2, tight=.5):
+    """接線（向きと位置）と曲線（半径・緩和曲線長）を、点列 P に合わせる。返り値 [(L, k0, k1)], 曲線の表, ずれ
+    tight: 隣り合う曲線の重なりへの重み"""
     L = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
     n = len(C)
     cut = [0.0] + [(C[i][1] + C[i + 1][0]) / 2 for i in range(n - 1)] + [L[-1]]
@@ -170,7 +171,7 @@ def solve(P, w, start, C, fixed=None, rounds=2):
             gap[i] = min((np.array(p[:2]) - s0) @ ua - 1, 0)
         if full:
             return d, ch, gap
-        return np.r_[d * w, gap * .5, (np.abs(v[2 * n:3 * n]) - 300) / 300]
+        return np.r_[d * w, gap * tight, (np.abs(v[2 * n:3 * n]) - 300) / 300]
 
     x0 = np.r_[np.zeros(2 * n), np.full(n, 300.0), [] if fixed is not None else np.log(np.abs(k0))]
     sc = np.r_[np.full(n, 1.0), np.full(n, 1e-3), np.full(n, 60.0), [] if fixed is not None else np.full(n, .1)]

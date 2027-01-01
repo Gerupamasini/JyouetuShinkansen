@@ -1,15 +1,16 @@
-// 実在の路線（上越新幹線 大宮〜新潟・ガーラ湯沢）のデータと走行の確認。  node --test tests/sim/*.test.mjs
+// 実在の路線（上越新幹線 東京〜新潟・ガーラ湯沢）のデータと走行の確認。  node --test tests/sim/*.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { bridges, topOf } from "../../site/sim/js/bridge.js";
-import { inTunnel, setTerrain, structureAt, structures } from "../../site/sim/js/ground.js";
+import { Ground, inTunnel, setTerrain, structureAt, structures } from "../../site/sim/js/ground.js";
 import { Network, deckAt, wallAt } from "../../site/sim/js/network.js";
 import { RealTerrain } from "../../site/sim/js/terrain.js";
 import { Train } from "../../site/sim/js/train.js";
 import { Signals } from "../../site/sim/js/signals.js";
 import { relocate } from "../../site/sim/js/relocate.js";
+import { newcomers, places } from "../../site/sim/js/newcomers.js";
 import { along, bounds, pointAt, project, stations, through, trace } from "../../site/sim/js/map-data.js";
 import { VEHICLES, callName, stockName } from "../../site/sim/js/vehicles.js";
 
@@ -51,6 +52,11 @@ const main = (() => {
     return e.kind === "slab" && e.pair && p.z < s[0].z - 700 && p.x < s[1].x - 300;
   });
 })();
+/** 東京〜大宮の本線（大宮の駅の手前まで） */
+const south = (() => {
+  const z = at(stop("大宮", "slab")).z + 700;
+  return [...net.edges.values()].filter((e) => e.kind === "slab" && e.pair && e.path.at(e.length / 2, {}).z > z);
+})();
 /** until(列車の出来事) が真になるまで走らせ、秒数を返す */
 const ride = (t, max, until) => {
   for (let k = 0; k < max * 10; k++) {
@@ -63,15 +69,86 @@ const ride = (t, max, until) => {
 test("駅の順・距離・標高が資料と合う", () => {
   // 実キロ（大宮から）と、駅のレール面の標高。越後湯沢・ガーラ湯沢・浦佐は駅の標高の資料、ほかは地形と高架の高さからの推定
   const line = trace(through(net, main.find((e) => e.pair > 0))), list = along(line, stations(net)).filter((q) => q.u !== null);
-  assert.deepEqual(list.map((q) => q.name), ["大宮", "熊谷", "本庄早稲田", "高崎", "上毛高原", "越後湯沢", "浦佐", "長岡", "燕三条", "新潟"]);
+  assert.deepEqual(list.map((q) => q.name), ["東京", "上野", "大宮", "熊谷", "本庄早稲田", "高崎", "上毛高原", "越後湯沢", "浦佐", "長岡", "燕三条", "新潟"]);
   for (const [n, y] of [["越後湯沢", 367.6], ["浦佐", 130.3]]) near(list.find((q) => q.name === n).y, y, 0.1, `地図の ${n} の標高`);
-  const at0 = list[0].u, want = { 熊谷: 36.5, 高崎: 77.3, 上毛高原: 119.1, 越後湯沢: 151.2, 浦佐: 181, 長岡: 213.9, 燕三条: 237.4, 新潟: 269.5 };
+  const at0 = list.find((q) => q.name === "大宮").u, want = { 東京: -31.3, 上野: -27.5, 熊谷: 36.5, 高崎: 77.3, 上毛高原: 119.1, 越後湯沢: 151.2, 浦佐: 181, 長岡: 213.9, 燕三条: 237.4, 新潟: 269.5 };
   for (const q of list) if (want[q.name]) near((q.u - at0) / 1000, want[q.name], 0.4, q.name);
   near(at(stop("越後湯沢", "slab")).y, 367.6, 0.1, "越後湯沢");
   near(at(stop("ガーラ湯沢", "slab")).y, 350.4, 0.1, "ガーラ湯沢");
   near(at(stop("浦佐", "slab")).y, 130.3, 0.1, "浦佐");
   near(Math.max(...line.y), 583.6, 2, "大清水トンネルのいちばん高い所");
   assert.ok(!line.loop && line.tun.length >= 15);
+});
+
+test("東京〜大宮: 地上の東京駅から地下の上野駅へ下り、線路が地面に埋まらない", () => {
+  const spots = (n) => [...net.stations.values()].filter((s) => s.name === n);
+  for (const [n, y, type] of [["東京", 10.9, "viaduct"], ["上野", -24.5, "box"]]) {
+    const l = spots(n);
+    assert.equal(l.length, 4, `${n} は 2 面 4 線`);
+    for (const st of l) {
+      const e = net.edges.get(st.edge), f = e.path.at(st.s, {});
+      assert.equal(structureAt(e, st.s).type, type, n);
+      near(f.y, y, 0.1, `${n} のレール面`);
+      assert.equal(Boolean(st.turn), n === "東京", `${n} の終点の向き`);
+      if (n === "上野") assert.ok(terrain.height(f.x, f.z) > f.y + 25, "上野駅は地下");
+    }
+  }
+  const g = new Ground(), len = {}, f = {}, h = (o) => g.height(f.x - Math.sin(f.th) * o, f.z + Math.cos(f.th) * o);
+  g.rebuild(net);
+  let far = 0;
+  for (const e of south) {
+    for (const q of structures(e)) len[q.type] = (len[q.type] || 0) + q.s1 - q.s0;
+    for (let s = 5; s < e.length; s += 10) {
+      e.path.at(s, f);
+      const { type } = structureAt(e, s), under = terrain.height(f.x, f.z);
+      assert.ok(Math.abs(f.k) < 1 / 410 && Math.abs(f.g) < 0.0261, `${e.id} ${s} R${1 / f.k} ${f.g}`);
+      assert.ok(e.limits.find((l) => s <= l.s1).v <= 130, `${e.id} ${s} の制限速度`);
+      if (inTunnel(type)) far += under < f.y + 4;
+      else for (const o of [-2, 0, 2]) assert.ok(h(o) < f.y - 0.3, `線路が埋まる ${e.id} ${s} ${h(o) - f.y}`);
+      // 擁壁のある区間では、壁の外の地面は元の高さのまま
+      if (type === "wall") near(h(-14 * e.pair), terrain.height(f.x + Math.sin(f.th) * 14 * e.pair, f.z - Math.cos(f.th) * 14 * e.pair), 0.6, `壁の外 ${e.id} ${s}`);
+    }
+  }
+  assert.ok(far <= 4, `トンネルが地面から出る ${far}`);
+  // 複線の両方を数えるので、実際の長さの 2 倍
+  near(len.box / 2, 834, 20, "上野駅の箱");
+  near(len.wall / 2, 730, 20, "出入口の掘割・盛土");
+});
+
+test("東京〜大宮: 建物が線路にかからない", () => {
+  const G = 64, grid = new Map(), f = {};
+  for (const e of south) for (let s = 2; s < e.length; s += 5) {
+    if (inTunnel(structureAt(e, s).type)) continue;
+    e.path.at(s, f);
+    const k = `${Math.floor(f.x / G)},${Math.floor(f.z / G)}`;
+    if (!grid.has(k)) grid.set(k, []);
+    grid.get(k).push([f.x, f.z]);
+  }
+  let n = 0;
+  for (const [i, j, count] of city.tiles) {
+    if (j * city.size < at(stop("大宮", "slab")).z) continue;
+    const b = bin(`city/${i}_${j}.bin.gz`), v = new DataView(b.buffer, b.byteOffset), u = (k, q) => v.getUint16((k * count + q) * 2, true);
+    assert.equal(b.length, count * 16, `${i}_${j}`);
+    for (let q = 0; q < count; q++) {
+      if (b[12 * count + q] >> 4 === 5) continue; // ホームなどの屋根は除く
+      const x = i * city.size + u(0, q) / 32, z = j * city.size + u(1, q) / 32, l = u(2, q) / 40, w = u(3, q) / 40, t = (u(4, q) / 65535) * Math.PI, R = Math.hypot(l, w), c = Math.cos(t), d = Math.sin(t);
+      n++;
+      for (let a = Math.floor((x - R) / G); a <= Math.floor((x + R) / G); a++) for (let g = Math.floor((z - R) / G); g <= Math.floor((z + R) / G); g++) for (const [X, Z] of grid.get(`${a},${g}`) || []) {
+        assert.ok(Math.abs((X - x) * c + (Z - z) * d) > l || Math.abs((Z - z) * c - (X - x) * d) > w, `線路の上の建物 ${x.toFixed(0)} ${z.toFixed(0)}`);
+      }
+    }
+  }
+  assert.ok(n > 60000, `${n}`);
+});
+
+test("東京を出た列車は、上野・大宮に止まる", () => {
+  const t = load(route.trains[0]), go = (n, max) => ride(t, max, (e) => e.type === "arrive" && e.station.name !== "東京" && (assert.equal(e.station.name, n), near(e.error, 0, 0.5), true));
+  assert.equal(net.stationsOn(net.edges.get(route.trains[0].edge))[0].name, "東京");
+  const a = go("上野", 600);
+  near(t.odo / 1000, 3.8, 0.1, "東京〜上野 km");
+  const b = go("大宮", 1800);
+  near(t.odo / 1000, 31.3, 0.2, "東京〜大宮 km");
+  assert.ok(a > 180 && a < 400 && b > 900 && b < 1500, `所要 ${a} ${b} 秒`);
 });
 
 test("本線の急な曲線はごくわずかで、速く走る区間の曲線はゆるい。勾配は 20‰ 以下", () => {
@@ -220,7 +297,8 @@ test("置いてある部品の GLB がすべてあり、軽量版もある", () 
     for (const lod of ["", "_lod1"]) assert.ok(existsSync(new URL(`models/${q.model}/game/${q.model}_${q.key}${lod}.glb`, root)), q.key + lod);
     assert.ok(q.near < q.far && q.r > 0 && [q.x, q.y, q.z].every(Number.isFinite), q.key);
   }
-  for (const k of ["yuzawa", "yuzawa_east", "gala", "urasa", "omiya", "kumagaya", "honjo", "takasaki", "jomo", "nagaoka", "tsubame", "niigata"]) assert.ok(scenery.some((q) => q.key === k), k);
+  for (const k of ["yuzawa", "yuzawa_east", "gala", "urasa", "omiya", "kumagaya", "honjo", "takasaki", "jomo", "nagaoka", "tsubame", "niigata", "tokyo", "tokyo_west", "tokyo_maru", "tokyo_east", "cut_s", "ueno", "cut_n"]) assert.ok(scenery.some((q) => q.key === k), k);
+  assert.deepEqual(scenery.filter((q) => q.inside).map((q) => q.key), ["ueno"]); // 地下の駅だけ、日光を当てない
 });
 
 test("地形・写真・建物・地図のファイルが、一覧のとおりにそろっている", () => {
@@ -229,9 +307,9 @@ test("地形・写真・建物・地図のファイルが、一覧のとおり�
   for (const q of map.images) assert.ok(existsSync(new URL(q.file, dir)), q.file);
   // 線路に沿って、細かい地形・写真・地図の図がとぎれない
   const has = new Set(land.near.tiles.map((t) => t.join())), photo = new Set(land.photo[0].tiles.map((t) => t.join())), n = land.near.size, im = map.images[1];
-  for (const e of main) for (let s = 0; s < e.length; s += 200) {
+  for (const e of [...south, ...main]) for (let s = 0; s < e.length; s += 200) {
     const f = e.path.at(s, {}), { type } = structureAt(e, s);
-    assert.ok(f.x > im.x && f.z > im.z && f.x < im.x + 2133 * im.mpp && f.z < im.z + 4200 * im.mpp, `地図の外 ${e.id} ${s}`);
+    assert.ok(f.x > im.x && f.z > im.z && f.x < im.x + 2133 * im.mpp && f.z < im.z + 4500 * im.mpp, `地図の外 ${e.id} ${s}`);
     if (inTunnel(type)) continue;
     assert.ok(has.has([Math.floor(f.x / n), Math.floor(f.z / n)].join()), `細かい地形がない ${e.id} ${s}`);
     assert.ok(photo.has([Math.floor(f.x / 1024), Math.floor(f.z / 1024)].join()), `写真がない ${e.id} ${s}`);
@@ -297,7 +375,7 @@ test("表示のために先を見るだけでは、進路を開かない", () =>
 
 test("列車を駅へ移す: 向きと停止位置が合い、そこから発車できる", () => {
   const { n, S, trains, step } = all(), t = trains[0], f = {};
-  for (const name of ["新潟", "上毛高原", "熊谷", "ガーラ湯沢", "長岡", "大宮"]) {
+  for (const name of ["新潟", "上毛高原", "熊谷", "ガーラ湯沢", "長岡", "大宮", "上野", "東京"]) {
     const r = relocate(n, trains, S, t, name);
     assert.equal(typeof r, "object", `${name}: ${r}`);
     const l = t.route.locate(t.u), st = n.stationsOn(l.edge).find((q) => q.name === name);
@@ -305,7 +383,7 @@ test("列車を駅へ移す: 向きと停止位置が合い、そこから発車
     assert.ok(n.flows(l.edge, l.dir * t.heading), `${name} の向き`);
     if (st.turn) assert.equal(l.dir * t.heading, -st.turn, `${name}（終点）では、出発する向き`);
     const o = t.odo;
-    for (let k = 0; k < 5 * 300 && Math.abs(t.odo - o) < 300; k++) step(0.2);
+    for (let k = 0; k < 5 * 900 && Math.abs(t.odo - o) < 300; k++) step(0.2); // 上野の上り列車は、東京のホームがあくのを信号で待つことがある
     assert.ok(Math.abs(t.odo - o) > 200, `${name} から発車しない`);
     t.route.frame(t.lead(), f);
     assert.ok(Number.isFinite(f.x));
@@ -316,13 +394,13 @@ test("列車を駅へ移す: 向きと停止位置が合い、そこから発車
 
 test("地図の通しの経路に、すべての新幹線の列車と、地面の縦断が乗る", () => {
   const line = trace(through(net, main[0])), g = map.ground;
-  for (const d of route.trains.slice(0, 12)) {
+  for (const d of route.trains.filter((q) => VEHICLES[q.model].gauge === "standard" && q.auto)) {
     const p = net.edges.get(d.edge).path.at(d.s, {});
     assert.ok(project(line, p.x, p.z).d < 60, d.service);
   }
   // 駅の副本線は本線の経路、本線の下をくぐるガーラ湯沢支線は支線の経路になる
   const ends = (e) => along(trace(through(net, e)), stations(net)).filter((q) => q.u !== null).map((q) => q.name);
-  for (const name of ["大宮", "高崎", "新潟"]) for (const st of net.stations.values()) if (st.name === name) assert.ok(ends(net.edges.get(st.edge)).includes("長岡"), `${name} ${st.id}`);
+  for (const name of ["東京", "上野", "大宮", "高崎", "新潟"]) for (const st of net.stations.values()) if (st.name === name) assert.ok(ends(net.edges.get(st.edge)).includes("長岡"), `${name} ${st.id}`);
   const gala = load(route.trains[12]);
   for (let u = 0; u < 1500; u += 100) {
     gala.route.reach(u);
@@ -346,4 +424,46 @@ test("列車の呼び名: E1 系・E4 系だけに Max が付き、使用車両�
   }
   assert.equal(callName({ def: VEHICLES.e4, service: "Maxたにがわ" }), "Maxたにがわ"); // 前に保存した路線の名前
   assert.equal(callName({ def: VEHICLES.e4, service: "" }), VEHICLES.e4.name);
+});
+
+test("保存した路線を開く: あとから加わった形式だけを 1 度足し、撤去した列車は戻さない", () => {
+  const start = route.trains, added = ["e5", "e6", "e1", "e129", "s200"], old = start.filter((d) => !added.includes(d.model)), ids = (l) => l.map((d) => d.model);
+  assert.deepEqual(ids(newcomers(start, old)), added);
+  assert.deepEqual(newcomers(start, start), []);
+  assert.deepEqual(ids(newcomers(start, old, ["e4", "e2", "ec115", "e5", "e6"])), ["e1", "e129", "s200"]); // E5 系・E6 系を撤去したあとに、E1 系・E129 系・200 系が加わった
+  assert.deepEqual(newcomers(start, old, ["e4", "e2", "ec115", ...added]), []); // 全部撤去したあと
+  assert.deepEqual(ids(newcomers(start, [])), added); // 前からある形式を全部撤去していた
+});
+
+test("保存した路線に足した列車（あとから加わった形式）は、ほかの列車と重ならず、30 分のうちにどの列車も駅に着く", () => {
+  const hit = (a, b) => a.some(([e, p, q]) => b.some(([f, r, s]) => e === f && p < s + 2 && q > r - 2));
+  for (const after of [0, 420, 1500]) { // 保存するまでに走った秒数
+    const n0 = open(), S0 = new Signals(), before = route.trains.slice(0, 14).map((d) => Object.assign(load(d, n0), { signals: S0 }));
+    for (let k = 0; k < after / 0.2; k++) {
+      S0.now += 0.2;
+      for (const t of before) t.step(0.2, before);
+      S0.step(before);
+    }
+    const saved = JSON.parse(JSON.stringify({ net: n0.toJSON(), trains: before.map((t) => t.toJSON()) }));
+    const n = Network.fromJSON(saved.net), S = new Signals(), trains = saved.trains.map((d) => Object.assign(load(d, n), { signals: S, cab: d.cab }));
+    for (const d of newcomers(route.trains, saved.trains)) {
+      let t = null;
+      for (const p of places(n, VEHICLES[d.model], d)) {
+        t = load(p, n);
+        if (!trains.some((o) => hit(t.spans(), o.spans()))) break;
+        t = null;
+      }
+      assert.ok(t, `${d.model} を置けない`);
+      trains.push(Object.assign(t, { signals: S }));
+    }
+    const calls = new Map(trains.map((t) => [t, 0]));
+    for (let k = 0; k < 1800 / 0.2; k++) {
+      S.now += 0.2;
+      for (const t of trains) t.step(0.2, trains);
+      S.step(trains);
+      for (const t of trains) for (const e of t.events.splice(0)) if (e.type === "arrive") calls.set(t, calls.get(t) + 1);
+      if (k % 50 === 0) trains.forEach((t, i) => trains.slice(i + 1).forEach((o) => assert.ok(!hit(t.spans(), o.spans()), `重なり ${t.model} ${o.model} ${k / 5} 秒`)));
+    }
+    for (const [t, c] of calls) assert.ok(c >= 1, `${after} 秒後の保存: ${t.model} ${t.service} がどの駅にも着かない`);
+  }
 });

@@ -85,7 +85,7 @@ export class World {
     ]);
     const building = real && await kit("building", "town");
     this.sun = new Sun(this.scene, sky.sun);
-    this.tunnel = new TunnelLight(this.scene, this.ground);
+    this.tunnel = new TunnelLight(this.scene, this.ground, real ? real.scenery.filter((q) => q.inside) : []);
     this.scene.fog = new THREE.FogExp2(sky.haze, 0.00012);
     const max = this.renderer.capabilities.getMaxAnisotropy();
     const kits = { narrow, standard, slab, turnout, viaduct, catenary, station, tunnel, misc };

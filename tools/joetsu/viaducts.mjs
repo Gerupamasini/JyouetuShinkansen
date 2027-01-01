@@ -15,8 +15,8 @@ const DIR = new URL("../../site/sim/routes/joetsu/", import.meta.url);
 const json = (f) => JSON.parse(readFileSync(new URL(f, DIR)));
 const bin = (f) => new Uint8Array(gunzipSync(readFileSync(new URL(f, DIR))));
 
-// 駅の距離標 (m) [資]。ほかの距離標は、駅と駅の間を比例で割り付けて模型の距離に直す
-const POSTS = { 大宮: 0, 熊谷: 36630, 本庄早稲田: 57750, 高崎: 77320, 上毛高原: 119130, 越後湯沢: 151370, 浦佐: 180960, 長岡: 213830, 燕三条: 237380, 新潟: 269510 };
+// 駅の距離標 (m) [資]。ほかの距離標は、駅と駅の間を比例で割り付けて模型の距離に直す。大宮から南の 2 駅は、模型の線路の長さ
+const POSTS = { 東京: -31330, 上野: -27550, 大宮: 0, 熊谷: 36630, 本庄早稲田: 57750, 高崎: 77320, 上毛高原: 119130, 越後湯沢: 151370, 浦佐: 180960, 長岡: 213830, 燕三条: 237380, 新潟: 269510 };
 
 // 延長 100 m 以上の橋: 名前、延長 (m)、中央の距離標 (km)、最大支間 (m。0 は資料に記載なし) [資]。
 // 距離標のない橋と、専用モデルの区間（越後湯沢〜浦佐）の橋は載せていない
@@ -37,6 +37,8 @@ const PC_BEAM = [7.45, 8.7];
 
 // 防音壁の種類を測った地点（下り側）[資]: 距離標 (km)、種類
 const MEASURED = [[7.6, "l"], [17.5, "h"], [32.0, "hk"], [37.7, "h"], [43.1, "h"], [58.6, "h"]], REACH = 0.2;
+// 大宮から南は、速度が低い（130 km/h まで）ので、嵩上げと吸音板は付けない [推]
+const SLOW = -0.5;
 // 新潟県内の、嵩上げと吸音板の延長 (m) [資]
 const NIIGATA = { from: 140, raise: 9727, absorb: 13921 };
 
@@ -47,11 +49,11 @@ const terrain = new RealTerrain(json("land.json"), async (n) => bin(`land/${n}.b
 await Promise.all(terrain.sheets.map((s) => terrain.load(s)));
 const net = Network.fromJSON(route.net), raw = new Map(route.net.edges.map((e) => [e.id, e]));
 
-// 下り線を大宮から新潟の先までたどる
+// 下り線を東京から新潟の先までたどる
 const line = [];
 {
-  let e = net.edges.get("e33"), dir = 1, u = 0;
-  for (let i = 0; e && i < 80; i++) {
+  let e = [...net.stations.values()].filter((s) => s.name === "東京").map((s) => net.edges.get(s.edge)).find((q) => q.pair > 0), dir = 1, u = 0;
+  for (let i = 0; e && i < 120; i++) {
     line.push({ e, u });
     u += e.length;
     const n = net.next(e, dir);
@@ -262,6 +264,7 @@ for (const r of runs) {
   const l = r.c[0].l, up = flag(r, raise.t), ab = flag(r, absorb.t), town = tidy(r.c.map((q) => q.any > 0.5), l, 200, 150);
   const kind = r.c.map((q, i) => {
     if (q.pin) return q.pin;
+    if (q.km < SLOW) return town[i] ? "h" : "l";
     // 低い直壁（家のない所と、山あい）、逆 L 型（関東平野）、高い直壁（雪の多い新潟側）[推]
     const base = !town[i] && !up[i] && !ab[i] ? "l" : q.km > NIIGATA.from ? "w" : "h";
     return base + (ab[i] ? "a" : "") + (up[i] ? (q.dense > raise.t * 1.35 ? "c" : "k") : "");
@@ -270,7 +273,7 @@ for (const r of runs) {
   for (let i = 0; i < kind.length; ) {
     let j = i;
     while (j < kind.length && up[j] === up[i]) j++;
-    if (up[i]) {
+    if (up[i] && r.c[i].km >= SLOW) {
       const c = kind.slice(i, j).filter((k) => k.endsWith("c")).length * 2 > j - i ? "c" : "k";
       for (let k = i; k < j; k++) if (!r.c[k].pin) kind[k] = kind[k].slice(0, -1) + c;
     }
