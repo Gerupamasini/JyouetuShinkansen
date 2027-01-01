@@ -6,7 +6,9 @@ FORM = .634                       # レール面から床版の上面まで（bl
 SPACING = 4.3                     # [資] 軌道中心間隔
 
 # ---- 高架橋（鉄筋コンクリートのラーメン高架橋） ----
-DECK = dict(edge=3.45, slab=.30, tip=.22, parapet_t=.18, parapet_h=1.30, walk=.12, walk_w=.55)
+DECK = dict(edge=3.45, slab=.30, tip=.22, parapet_t=.14, walk=.20, walk_w=.64)
+WALL = dict(gl=1.65)              # 防音壁の高さ（床版の上面から。blender/wayside の直壁と同じ）。書いていない区間は 2.60
+SEAM = 1.25                       # 防音壁の縦の目地の間隔
 BENT = dict(pitch=10.0, col=.85, col_tall=1.15, tall=14.0, cap_w=.80, cap_h=1.00, beam_w=.70, beam_h=.90, inset=1.75, span=6.4, tie=9.0)
 CHUNK = 125.0
 

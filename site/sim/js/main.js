@@ -5,10 +5,10 @@ import { Cameras, MODES } from "./cameras.js";
 import { Editor, escape } from "./editor.js";
 import { Sound } from "./sound.js";
 import { KINDS, Network } from "./network.js";
-import { VEHICLES, pairUnits } from "./vehicles.js";
+import { VEHICLES, callName, pairUnits } from "./vehicles.js";
 import { FIRST, ROUTES, openRoute } from "./routes.js";
 import { clamp } from "./curve.js";
-import { Atlas, Backdrop, MiniMap, callName } from "./map.js";
+import { Atlas, Backdrop, MiniMap } from "./map.js";
 
 const $ = (id) => document.getElementById(id);
 const PREFS = "joetsu-shinkansen-prefs";
@@ -435,7 +435,7 @@ function refreshLists() {
   if (train && !world.trains.includes(train)) return select(null);
   const s = $("train");
   s.innerHTML = "";
-  world.trains.forEach((t, i) => s.add(new Option(`${i + 1}. ${t.service ? `${t.service}　` : ""}${t.def.name}（${t.variantName}）${t.units} 両`, i)));
+  world.trains.forEach((t, i) => s.add(new Option(`${i + 1}. ${t.service ? `${callName(t)}　` : ""}${t.def.name}（${t.variantName}）${t.units} 両`, i)));
   s.disabled = !world.trains.length;
   if (train) s.value = world.trains.indexOf(train);
   const list = train ? world.variantsOf(train.model) : [];

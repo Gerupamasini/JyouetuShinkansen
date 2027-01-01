@@ -409,6 +409,10 @@ def build():
     if not all(os.path.exists(p) for p in f):
         tiles.concrete(SHARED)
     m = {k: pbr.textured("Joetsu_" + k, f, tint=c, normal=.6) for k, c in TINT.items()}
+    w = [os.path.join(SHARED, f"weathered_{k}.png") for k in ("basecolor", "normal", "orm")]
+    if not all(os.path.exists(p) for p in w):
+        tiles.weathered(SHARED)
+    m["weathered"] = pbr.textured("Joetsu_weathered", w, tint=TINT["concrete"], normal=.6)
     img = paints()
     m |= {k: _image_mat("Joetsu_" + k, img["paint"], c, .55) for k, c in PAINT.items()}
     m |= {k: _image_mat("Joetsu_" + k, img[i], c, .7) for k, (i, c) in FACADE.items()}

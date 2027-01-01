@@ -165,6 +165,11 @@ def segment(q):
         B = [v for i, v in enumerate(B) if i not in old] + new
     out = []
     im = {}
+    south = b <= land.SOUTH + 1
+    core = unary_union([LineString(t).intersection(zone).buffer(3.0, cap_style="flat") for t in T if len(t) > 1])    # 線路そのもの
+    if south:                                              # 線路にかかる大きな建物は、線路の分を切り取る
+        B = [(code, k) for code, g in B if not ban.intersects(g) or ban.intersection(g).area <= .15 * g.area
+             for k in (getattr(g.difference(ban), "geoms", [g.difference(ban)]) if core.intersects(g) else [g]) if k.geom_type == "Polygon" and k.area > 14]
     for code, g in B:
         if ban.intersects(g) and ban.intersection(g).area > .15 * g.area:
             continue
@@ -208,6 +213,10 @@ def segment(q):
         wall = int(rnd.random() * WALLS[kind])
         for u, v, l, w, t in rects(g.simplify(.3)):
             if l > .8 and w > .8:
+                if south and core.intersects(box(u - 250, v - 250, u + 250, v + 250)):     # 長方形に直したときに、線路へはみ出すものは置かない
+                    q, r, c, s = l / 2, w / 2, np.cos(t), np.sin(t)
+                    if core.intersection(Polygon([(u + i * c - j * s, v + i * s + j * c) for i, j in ((-q, -r), (q, -r), (q, r), (-q, r))])).area > 1:
+                        continue
                 k = kind
                 if k in (HOUSE, HIP) and w > 14:
                     k = SHED

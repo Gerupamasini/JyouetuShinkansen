@@ -7,7 +7,7 @@
 import numpy as np
 from scipy.spatial import cKDTree
 from shapely import ops
-from shapely.geometry import LineString, Polygon
+from shapely.geometry import LineString, Point, Polygon
 
 import spec as S
 from data import LINES, Frame, ground
@@ -121,7 +121,7 @@ def bents(deck, a, b):
 
 
 def deck_mesh(m, deck, a, b, o, lod=0, wall_free=None):
-    """床版・高欄・柱を、基準の線の a〜b について作る。o: 原点 (X, Y, Z)。wall_free: 高欄を作らない範囲（多角形）"""
+    """床版・防音壁・柱を、基準の線の a〜b について作る。o: 原点 (X, Y, Z)。wall_free: 防音壁を作らない範囲（多角形）"""
     D, B = S.DECK, S.BENT
     o = np.asarray(o, float)
     cut = _cut_edges(deck, a, b)
@@ -134,19 +134,18 @@ def deck_mesh(m, deck, a, b, o, lod=0, wall_free=None):
     ring = area.difference(deck.shape.buffer(-D["parapet_t"], join_style="mitre"))
     if wall_free is not None:
         ring = ring.difference(wall_free)
-    # 線路の続く端（高さの違う床版につながる所）には高欄を作らない
+    # 線路の続く端（高さの違う床版につながる所）には防音壁を作らない
     for L, l0, l1 in deck.ends:
         for e in (l0, l1):
             c = LineString([L.offset(e, -S.DECK["edge"] + .35), L.offset(e, S.DECK["edge"] - .35)]).buffer(.4, cap_style="flat")
             ring = ring.difference(c)
-    t.solid(dens(ring), lv(-D["tip"] - .1), lv(D["parapet_h"]), "concrete", "concrete", None, cut)
-    if not lod:                                           # 高欄の内側の通路（ケーブルを通す溝のふた）
+    fence(t, deck, dens(ring), S.WALL.get(deck.name, 2.60), cut, lod)
+    if not lod:                                           # 防音壁の内側の通路（ケーブルを通す溝のふた）
         inner = deck.shape.buffer(-D["parapet_t"], join_style="mitre")
         walk = area.intersection(inner).difference(deck.shape.buffer(-D["parapet_t"] - D["walk_w"], join_style="mitre"))
         if wall_free is not None:
             walk = walk.difference(wall_free)
         t.solid(dens(walk), lv(0), lv(D["walk"]), "concrete", "concrete", None, cut)
-        rail(t, deck, ring, lv(D["parapet_h"]))
     # 柱・横梁・縦梁
     prev = None
     ls = bents(deck, a, b)
@@ -199,29 +198,42 @@ def deck_mesh(m, deck, a, b, o, lod=0, wall_free=None):
     return m
 
 
-def rail(t, deck, ring, top):
-    """高欄の上の手すり。"""
+def fence(t, deck, ring, h, cut, lod=0):
+    """直壁の防音壁。外側の面には雨だれの画像を上端から下端までいっぱいに貼り、板の継ぎ目に目地を入れる。"""
+    z0, z1 = -S.DECK["tip"] - .1, h
+    t.solid(ring, 0, lambda xy: deck.level(xy, z1), "concrete")
+    edge = deck.shape.exterior if deck.shape.geom_type == "Polygon" else deck.shape.boundary
     for g in polygons(ring):
-        for r in [g.exterior]:
-            c = np.array(r.segmentize(5.0).coords)
-            inner = Polygon(r).buffer(-S.DECK["parapet_t"] / 2 + .002)
-            for h in polygons(inner):
-                q = np.array(h.exterior.coords)
-                d = np.linalg.norm(np.diff(q, axis=0), axis=1)
-                k = d > 1.0
-                a, b = q[:-1][k], q[1:][k]
-                za, zb = top(a) + .42, top(b) + .42
-                # 細い輪の両側に線が出るので、外側（床版の縁に近いほう）だけ残す
-                mid = (a + b) / 2
-                t.tube("galv", np.c_[a, za], np.c_[b, zb], .024, 4)
-                n = np.maximum(1, (d[k] / 2.5).astype(int))
-                P = np.concatenate([np.c_[x + (y - x) * np.linspace(0, 1, m + 1)[:-1, None], u + (v - u) * np.linspace(0, 1, m + 1)[:-1]] for x, y, u, v, m in zip(a, b, za, zb, n)]) if len(a) else np.zeros((0, 3))
-                if len(P):
-                    t.tube("galv", P - [0, 0, .42], P, .02, 4)
+        for i, r in enumerate([g.exterior, *g.interiors]):
+            l = np.array(r.coords)[:-1]
+            if r.is_ccw != (i == 0):
+                l = l[::-1]
+            a, b = l, np.roll(l, -1, 0)
+            n = np.linalg.norm(b - a, axis=1)
+            k = (n > 1e-6) & ~cut(a, b)
+            a, b, n = a[k], b[k], n[k]
+            if not len(a):
+                continue
+            q = lambda p, z: np.c_[p, deck.level(p, z)]
+            f = np.stack([q(a, z0), q(b, z0), q(b, z1), q(a, z1)], 1)
+            out = np.array([edge.distance(Point(p)) < .03 for p in (a + b) / 2])
+            u0 = np.cumsum(np.r_[0, n[:-1]]) / 5.0
+            u1 = u0 + n / 5.0
+            uv = np.stack([np.c_[u0, 0 * n], np.c_[u1, 0 * n], np.c_[u1, 0 * n + 1], np.c_[u0, 0 * n + 1]], 1)
+            t.quads("weathered", f[out], uv[out]).quads("concrete", f[~out])
+            if lod:
+                continue
+            d = (b - a) / n[:, None]                       # 目地: 面からわずかに浮かせた細い帯
+            e = np.c_[d[:, 1], -d[:, 0]] * .003
+            for p, w, c in zip(a, n, np.concatenate([d, e], 1)):
+                x = (np.arange(int(w / S.SEAM)) + .5) * w / max(1, int(w / S.SEAM))
+                if len(x):
+                    p0, p1 = p + c[2:] + c[:2] * (x[:, None] - .007), p + c[2:] + c[:2] * (x[:, None] + .007)
+                    t.quads("concrete2", np.stack([q(p0, 0), q(p1, 0), q(p1, z1 - .02), q(p0, z1 - .02)], 1))
 
 
 def gantries(m, deck, a, b, o, lod=0):
-    """門形の架線柱: 高欄の内側に立つ鋼管柱と、線路を横切るトラスの梁、線路ごとのつり下げ金具。"""
+    """門形の架線柱: 防音壁の内側に立つ鋼管柱と、線路を横切るトラスの梁、線路ごとのつり下げ金具。"""
     spans = [(max(a, u), min(b, v)) for u, v in S.GANTRY.get(deck.name, []) if min(b, v) - max(a, u) > 5]
     t = Model(TILE)
     for u0, v0 in S.GANTRY.get(deck.name, []):
@@ -329,7 +341,7 @@ def build(key, lod=0):
         import urasa
         free = urasa.outline_world().buffer(.6, join_style="mitre")
     if any(n == name for n, _, _ in S.SHELTERS):
-        free = deck.shape.buffer(1)                       # シェルターの壁が高欄を兼ねる
+        free = deck.shape.buffer(1)                       # シェルターの壁が防音壁を兼ねる
     deck_mesh(m, deck, a, b, o, lod, free)
     gantries(m, deck, a, b, o, lod)
     masts(m, deck, a, b, o, lod)
