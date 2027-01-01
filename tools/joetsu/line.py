@@ -22,7 +22,7 @@ import osm         # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "site", "sim", "routes", "joetsu")
 DATA = os.path.join(ROOT, "blender", "joetsu", "data")  # Blender のスクリプトが読むデータ
-R = osm.Rail()
+R = osm.Rail() if os.path.exists(osm.RAIL) else None    # 越後湯沢〜浦佐のまわりの線路（ほかの路線では使わない）
 SPACING = 4.3                                    # 軌道中心間隔 [資料]
 F = .634                                         # レール面から施工基面まで（blender/track と同じ）
 LEAD = 2210.0                                    # chain() の始点から越後湯沢駅中心までの距離
@@ -261,27 +261,31 @@ class Line:
         self.S, self.X, self.Z, self.T = align.walk(start, segs, 5)
         self.L = self.S[-1]
         self.marks = {}
+        # at・near を速くするための表: 区間の始まりの距離と高さ、点列の木
+        self._s = np.r_[0.0, np.cumsum([q[0] for q in segs])]
+        self._t = np.r_[0.0, np.cumsum([q[0] for q in gr])]
+        self._y = np.cumsum([y0] + [(a + b) / 2 * L for L, a, b in gr])
+        self._tree = cKDTree(np.c_[self.X, self.Z]) if len(self.X) > 2000 else None
 
     def at(self, s):
         """位置・向き・高さ・勾配。"""
         i = int(np.clip(np.searchsorted(self.S, s) - 1, 0, len(self.S) - 2))
-        a = self.S[i]
-        W = align.walk((self.X[i], self.Z[i], self.T[i]), cut_segs(self.segs, a, max(s, a + 1e-6)), 5)
-        y, t, g = self.y0, 0.0, self.gr[0][1]
-        for L, g0, g1 in self.gr:
-            u = min(s - t, L)
-            if u <= 0:
-                break
-            g = g0 + (g1 - g0) * u / L
-            y += (g0 + g) / 2 * u
-            t += L
+        a, b = self.S[i], max(s, self.S[i] + 1e-6)
+        j = max(int(np.searchsorted(self._s, a, "right")) - 2, 0)
+        k = int(np.searchsorted(self._s, b)) + 1
+        W = align.walk((self.X[i], self.Z[i], self.T[i]), cut_segs(self.segs[j:k], a - self._s[j], b - self._s[j]), 5)
+        j = int(np.clip(np.searchsorted(self._t, s) - 1, 0, len(self.gr) - 1))
+        L, g0, g1 = self.gr[j]
+        u = min(max(s - self._t[j], 0.0), L)
+        g = g0 + (g1 - g0) * u / L
+        y = self._y[j] + (g0 + g) / 2 * u
         return dict(x=float(W[1][-1]), z=float(W[2][-1]), th=float(W[3][-1]), y=float(y), g=float(g))
 
     def y(self, s):
         return self.at(float(s))["y"]
 
     def near(self, x, z):
-        d, s = align.dist([x], [z], self.S, self.X, self.Z, self.T)
+        d, s = align.dist([x], [z], self.S, self.X, self.Z, self.T, near=None if self._tree is None else self.S[[self._tree.query((x, z))[1]]])
         return float(s[0]), float(d[0])
 
     def mark(self, s, name):

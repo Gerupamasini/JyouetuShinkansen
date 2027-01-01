@@ -122,16 +122,23 @@ def signs():
     return p, uv
 
 
+LED = (("Maxとき 3 1 4 号   東 京", "自由席  1 〜 5 号車"), ("Maxとき 3 1 3 号   新 潟", "自由席  1 〜 5 号車"))
+SIGNS2 = None                                                # (画像のファイル, 駅の一覧)。blender/hokuriku が駅ごとに入れる
+
+
 def signs2():
-    """大宮〜新潟の 8 駅の看板。(ファイル, 名前 → (u0, v0, u1, v1)) を返す。"""
+    """駅（省略時は大宮〜新潟の 8 駅）の看板。(ファイル, 名前 → (u0, v0, u1, v1)) を返す。"""
     import bpy
     import glob
     from stations_spec import STATIONS
+    p, names = SIGNS2 or (os.path.join(TEX, "signs2_basecolor.png"), list(STATIONS))
+    rows = (len(names) + 1) // 2
+    y1, y2 = rows * 232 + 12, rows * 344 + 24                # 駅舎の駅名と、発車案内の上端
     f = glob.glob(os.path.join(bpy.utils.resource_path("LOCAL"), "datafiles", "fonts", "Noto Sans CJK*"))[0]
-    W, H = 2048, 1536
+    W, H = 2048, y2 + 136
     im = Image.new("RGB", (W, H), (240, 240, 238))
     d = ImageDraw.Draw(im)
-    uv, jr, ink = {}, (0, 128, 66), (20, 20, 20)
+    uv, ink = {}, (20, 20, 20)
     box = lambda k, x, y, w, h: uv.__setitem__(k, (x / W, 1 - (y + h) / H, (x + w) / W, 1 - y / H))
 
     def text(s, x, y, size, fill, anchor="mm", bold=0, width=None):
@@ -139,33 +146,34 @@ def signs2():
             size -= 2
         d.text((x, y), s, font=ImageFont.truetype(f, size), fill=fill, anchor=anchor, stroke_width=bold, stroke_fill=fill)
 
-    for i, (k, q) in enumerate(STATIONS.items()):
+    for i, k in enumerate(names):
+        q = STATIONS[k]
+        jr, band = ((0, 114, 188), (0, 114, 188)) if q.get("west") else ((0, 128, 66), (120, 184, 60))      # JR 西日本と JR 東日本の色
         x, y = (i % 2) * 1024, (i // 2) * 232                # 駅名標（JR 東日本の新幹線の様式）
         box("nb_" + k, x, y, 760, 230)
         d.rectangle([x, y, x + 759, y + 229], fill=(248, 248, 246))
         text(q["name"], x + 380, y + 62, 76, ink, "mm", 2)
         text(q["kana"], x + 380, y + 122, 28, ink)
         text(q["en"], x + 380, y + 156, 26, ink)
-        d.rectangle([x, y + 176, x + 759, y + 190], fill=(120, 184, 60))
+        d.rectangle([x, y + 176, x + 759, y + 190], fill=band)
         d.rectangle([x + 330, y + 172, x + 430, y + 194], fill=jr)
         text(q["prev"], x + 14, y + 210, 22, ink, "lm", width=350)
         text(q["nxt"], x + 746, y + 210, 22, ink, "rm", width=350)
-        y = 940 + (i // 2) * 112                             # 駅舎の駅名
+        y = y1 + (i // 2) * 112                              # 駅舎の駅名
         box("st_" + k, x, y, 1000, 110)
         d.rectangle([x, y, x + 999, y + 109], fill=(246, 246, 244))
         text("JR", x + 70, y + 54, 84, jr, "mm", 4)
         text(q["name"] + "駅", x + 150, y + 54, 78, (30, 30, 30), "lm", 2, 460)
         text(q["en"] + " Station", x + 985, y + 58, 38, (30, 30, 30), "rm", 1, 350)
-    box("led", 0, 1400, 760, 130)                            # 発車案内
-    d.rectangle([0, 1400, 759, 1529], fill=(62, 68, 74))
-    text("発車ごあんない  Departures", 380, 1418, 22, (238, 238, 234))
-    for i, (a, b) in enumerate((("Maxとき 3 1 4 号   東 京", "自由席  1 〜 5 号車"), ("Maxとき 3 1 3 号   新 潟", "自由席  1 〜 5 号車"))):
+    box("led", 0, y2, 760, 130)                            # 発車案内
+    d.rectangle([0, y2, 759, y2 + 129], fill=(62, 68, 74))
+    text("発車ごあんない  Departures", 380, y2 + 18, 22, (238, 238, 234))
+    for i, (a, b) in enumerate(LED):
         x = 16 + i * 376
-        d.rectangle([x, 1436, x + 352, 1520], fill=(12, 12, 12))
-        text(a, x + 12, 1458, 24, (255, 120, 30), "lm")
-        text(b, x + 12, 1496, 22, (120, 220, 60), "lm")
-    os.makedirs(TEX, exist_ok=True)
-    p = os.path.join(TEX, "signs2_basecolor.png")
+        d.rectangle([x, y2 + 36, x + 352, y2 + 120], fill=(12, 12, 12))
+        text(a, x + 12, y2 + 58, 24, (255, 120, 30), "lm")
+        text(b, x + 12, y2 + 96, 22, (120, 220, 60), "lm")
+    os.makedirs(os.path.dirname(p), exist_ok=True)
     _save(im, p)
     return p, uv
 

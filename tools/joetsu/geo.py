@@ -19,11 +19,19 @@ from PIL import Image
 from pyproj import Transformer
 
 CACHE = os.environ.get("JOETSU_CACHE") or os.path.expanduser("~/.cache/joetsu")
-ORIGIN = (36.9359, 138.8094)            # 越後湯沢駅（新幹線ホームの中ほど）
-_FWD = Transformer.from_crs("EPSG:4326", "EPSG:6676", always_xy=True)
-_INV = Transformer.from_crs("EPSG:6676", "EPSG:4326", always_xy=True)
-E0, N0 = _FWD.transform(ORIGIN[1], ORIGIN[0])
 UA = "joetsu-route-builder/1.0"
+
+
+def use(origin, epsg, cache=None):
+    """座標の原点 (緯度, 経度) と平面直角座標系を決める。ほかの路線（tools/hokuriku）は、ここを呼んでから使う。"""
+    global ORIGIN, CRS, CACHE, _FWD, _INV, E0, N0
+    ORIGIN, CRS, CACHE = origin, f"EPSG:{epsg}", cache or CACHE
+    _FWD = Transformer.from_crs("EPSG:4326", CRS, always_xy=True)
+    _INV = Transformer.from_crs(CRS, "EPSG:4326", always_xy=True)
+    E0, N0 = _FWD.transform(ORIGIN[1], ORIGIN[0])
+
+
+use((36.9359, 138.8094), 6676)          # 越後湯沢駅（新幹線ホームの中ほど）
 
 
 def world(lat, lon):

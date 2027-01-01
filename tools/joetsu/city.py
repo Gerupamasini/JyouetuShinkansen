@@ -131,6 +131,8 @@ def segment(q):
     out = []
     im = {}
     for code, g in B:
+        if not g.is_valid:                                 # 自分と交わる輪郭は直して、いちばん大きい面だけを使う
+            g = max(getattr(g.buffer(0), "geoms", [g.buffer(0)]), key=lambda k: k.area)
         if ban.intersects(g) and ban.intersection(g).area > .15 * g.area:
             continue
         n = 0

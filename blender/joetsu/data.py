@@ -10,8 +10,8 @@ from scipy.spatial import cKDTree
 
 from lib.terrain import Terrain
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-T = json.load(open(os.path.join(HERE, "data", "tracks.json")))
+ROUTE = os.environ.get("RAIL_ROUTE", "joetsu")               # blender/hokuriku は、ここを "hokuriku" にして同じ部品を使う
+T = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ROUTE, "data", "tracks.json")))
 BASE = T["base"]                                           # 本線の始まりの距離
 _terrain = None
 
@@ -19,12 +19,12 @@ _terrain = None
 def ground(X, Y):
     """地面の標高 (m)。"""
     global _terrain
-    _terrain = _terrain or Terrain("joetsu")
+    _terrain = _terrain or Terrain(ROUTE)
     return _terrain.height(X, -np.asarray(Y, float))
 
 
 class Line:
-    """軌道の中心線。l: 線路に沿った距離。本線 D・U は、越後湯沢駅の中心を 0 とする距離 s を使う。"""
+    """軌道の中心線。l: 線路に沿った距離。本線 D・U は、越後湯沢駅（北陸では高崎駅）の中心を 0 とする距離 s を使う。"""
 
     def __init__(self, name):
         a = np.array(T["lines"][name], float)

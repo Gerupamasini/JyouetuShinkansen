@@ -32,10 +32,10 @@ STATIONS = [("大宮", -151249, 260, 13.0), ("熊谷", -114726, 260, 12.5), ("�
 SUMMIT = (-23391, -900, 583.6)
 
 
-def corridor():
-    """線路に沿った地面の高さ (n, 横の点)。10 m おき。"""
+def corridor(line=None):
+    """線路に沿った地面の高さ (n, 横の点)。10 m おき。line: (始点の姿勢, segs, S0, S1)"""
     path = os.path.join(geo.CACHE, "corridor.npz")
-    p, segs, S0, S1 = whole.mainline()
+    p, segs, S0, S1 = line or whole.mainline()
     W = align.walk(p, segs, 10)
     s = np.arange(np.ceil(S0 / 10) * 10, S1, 10.)
     O = np.array([-45, -30, -22, -16, -11, -8, -5, -2, 0, 2, 5, 8, 11, 16, 22, 30, 45.])
@@ -98,12 +98,12 @@ def split_gaps(R):
     return out
 
 
-def crossings(W, S0):
+def crossings(W, S0, files=(("jr0", "rail"), ("jr1", "rail"), ("jr2", "rail"), ("motor", "road"))):
     """交差する鉄道と幹線道路 [(s, 種類, 橋の上か)]。"""
     n = len(W[0])
     tree = cKDTree(np.c_[W[1], W[2]])
     out = []
-    for name, kind in (("jr0", "rail"), ("jr1", "rail"), ("jr2", "rail"), ("motor", "road")):
+    for name, kind in files:
         for e in json.load(open(os.path.join(geo.CACHE, "osm", name + ".json")))["elements"]:
             g = e.get("geometry")
             if not g:
@@ -125,8 +125,8 @@ def crossings(W, S0):
     return sorted(out)
 
 
-def solve(sk, lo, hi, tg, w, fixed, flat, lam, rounds=5):
-    """折れ線 y(sk)。lo ≤ y ≤ hi（破ると大きな罰）、|勾配| ≤ G、fixed: {番号: 高さ}、flat: 勾配 0 の区間の番号。"""
+def solve(sk, lo, hi, tg, w, fixed, flat, lam, rounds=5, drain=None):
+    """折れ線 y(sk)。lo ≤ y ≤ hi（破ると大きな罰）、|勾配| ≤ G、fixed: {番号: 高さ}、flat: 勾配 0 の区間の番号、drain: 谷折れを作らない内側の点の番号（トンネルの中。湧き水を口へ流すため）。"""
     n = len(sk)
     h = np.diff(sk)
     D1 = sp.diags([-1 / h, 1 / h], [0, 1], shape=(n - 1, n)).tocsr()
@@ -140,6 +140,9 @@ def solve(sk, lo, hi, tg, w, fixed, flat, lam, rounds=5):
     g = np.full(n - 1, G)
     g[flat] = 0
     b = np.r_[tg, -tg, -np.maximum(lo, -1e4), np.minimum(hi, 1e4), np.zeros(2 * m), g, g]
+    if drain is not None:
+        A = sp.vstack([A, sp.hstack([D2[drain], sp.csr_matrix((len(drain), 2 * n + m))])]).tocsr()
+        b = np.r_[b, np.zeros(len(drain))]
     bd = [(None, None)] * n + [(0, None)] * (2 * n + m)
     for i, y in fixed.items():
         bd[i] = (y, y)

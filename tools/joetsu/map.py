@@ -25,6 +25,7 @@ import geo          # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "site", "sim", "routes", "joetsu")
+TRACKS, ALIGNMENT = os.path.join(ROOT, "blender", "joetsu", "data", "tracks.json"), os.path.join(ROOT, "tools", "joetsu", "alignment.json")
 X0, X1, Z0, Z1, MPP = -34000, 94000, -123000, 129000, 60
 WIDE = (-250000, 320000, -175000, 180000, 240)
 COVER = "/vsicurl/https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_%s_Map.tif"
@@ -33,6 +34,8 @@ PEAKS = [("谷川岳", 36.8372, 138.9302, 1977), ("榛名山", 36.4767, 138.8511
          ("越後駒ヶ岳", 37.1236, 139.0753, 2003), ("弥彦山", 37.7047, 138.8089, 634), ("武尊山", 36.8053, 139.1326, 2158), ("巻機山", 36.9789, 138.9642, 1967), ("守門岳", 37.3978, 139.1364, 1537)]
 WATER = [("日本海", 37.93, 138.72), ("信濃川", 37.5520, 138.8790), ("阿賀野川", 37.8300, 139.1450), ("利根川", 36.2180, 139.3400), ("荒川", 36.1080, 139.4300)]
 SKIP = ("側線", "貨物")
+OWN = "上越新幹線"                                        # この路線の名前（線路は route.json から描くので、下地には入れない）
+RAILS = (("jr0", "rail"), ("jr1", "rail"), ("jr2", "rail"), ("shinkansen", "express"))      # OSM の鉄道のファイルと、線の種類
 # 土地の色: 森・草地・田畑・市街地・裸地・水面・湿地（WorldCover の分類）
 COLOR = {10: (58, 84, 62), 20: (84, 102, 74), 30: (98, 112, 80), 40: (118, 124, 92), 50: (126, 122, 118), 60: (122, 116, 104), 80: (44, 78, 106), 90: (84, 108, 92)}
 SEA = (30, 58, 84)
@@ -125,7 +128,7 @@ def simple(parts, tol):
 
 
 def rail(t):
-    if t.get("railway") != "rail" or t.get("service") or not t.get("name") or t["name"].endswith("トンネル") or "上越新幹線" in t["name"] or any(k in t["name"] for k in SKIP):
+    if t.get("railway") != "rail" or t.get("service") or not t.get("name") or t["name"].endswith("トンネル") or OWN in t["name"] or any(k in t["name"] for k in SKIP):
         return None
     n = t["name"].removeprefix("JR")
     return {"伊勢崎線": "東武伊勢崎線", "信越線": "信越本線"}.get(n, n)
@@ -138,8 +141,7 @@ def road(n):
 
 
 def main():
-    T = json.load(open(os.path.join(ROOT, "blender", "joetsu", "data", "tracks.json")))
-    A = json.load(open(os.path.join(ROOT, "tools", "joetsu", "alignment.json")))
+    T, A = json.load(open(TRACKS)), json.load(open(ALIGNMENT))
     D = np.array(T["lines"]["D"])
     s, dx, dz = D[:, 0] + T["base"]["D"], D[:, 1], D[:, 2]
     at = lambda v: [int(round(float(np.interp(v, s, dx)))), int(round(float(np.interp(v, s, dz))))]
@@ -151,8 +153,7 @@ def main():
     _, wide = image("map_wide.webp", *WIDE, 9, cover, 80, 72)
     H, im = image("map.webp", X0, X1, Z0, Z1, MPP, 11, geo.worldcover, 20, 80)
     lines = []
-    for src, kind, keep in (("jr0", "rail", rail), ("jr1", "rail", rail), ("jr2", "rail", rail), ("shinkansen", "express", rail),
-                            ("motor", "road", lambda t: road(t.get("name", "")) if t.get("highway") == "motorway" else None)):
+    for src, kind, keep in (*((f, k, rail) for f, k in RAILS), ("motor", "road", lambda t: road(t.get("name", "")) if t.get("highway") == "motorway" else None)):
         for n, p in ways(src, keep).items():
             for g in simple(p, 40.0):
                 q = np.round(g / 10).astype(int)
@@ -184,7 +185,7 @@ def main():
     tunnels = [dict(n=n, a=at(a), b=at(b), l=round(b - a)) for a, b, k, n in A["runs"] if k == "T" and n and b - a > 900]
     g = np.arange(s[0], s[-1], 100.0)
     x, z = np.interp(g, s, dx), np.interp(g, s, dz)
-    h = geo.elevation(x, z, 1)
+    h = np.concatenate([geo.elevation(x[i:i + 200], z[i:i + 200], 1) for i in range(0, len(x), 200)])      # 一度に広げると、長い路線では記憶が足りない
     ground = dict(step=100, p=np.c_[np.round(x), np.round(z), np.round(np.nan_to_num(h) * 10)].astype(int).ravel().tolist())
     p = os.path.join(OUT, "map.json")
     json.dump(dict(images=[wide, im], lines=lines, places=places, tunnels=tunnels, ground=ground), open(p, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
