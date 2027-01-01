@@ -109,6 +109,22 @@ export const VEHICLES = {
     resist: [1.2, 0.022, 0.0], aero: 0.0036, // [推]
     note: "N 編成は 8 両、J 編成は 10 両です。ブレーキと走行抵抗は推定値です。",
   },
+  s200: {
+    name: "200 系", line: "東北・上越新幹線", gauge: "standard", sound: "igbt", // 実車はサイリスタ連続位相制御と直流電動機。その音は作っていない
+    units: [10, 12], unitName: "両", defaultUnits: 12,
+    unitsOf: { f3: 12, k43: 10 }, // 塗装（編成の種類）ごとに両数が決まっている
+    // 先頭車 25.15 m、中間車 25 m [公]。台車中心間 17.5 m は標準値で、国鉄の形式図とも合う
+    consist: (n) => fromTokyo(1, n, { length: 25.15, b: [8.675, -8.825] }, { length: 25, b: [8.75, -8.75] }),
+    eye: [8.15, 3.56, -0.42], eyeRear: null, seat: [-2.4, 2.48, -1.2], seatCar: 0, wheelR: 0.455, body: 1.69, backs: true, motorGear: 2.17, // [公] 歯車比 29:63
+    mass: (n) => (n === 12 ? 697 : 585) / n, // t/両 [公] F 編成 697 t、K 編成は各形式の自重の合計
+    maxSpeed: 240, // [公] F・K 編成（登場時と E・G 編成は 210）
+    powerNotches: 10, brakeNotches: 7, // [推]
+    startAccel: kmhs(1.5), // [公]
+    power: 230 * 4, // kW/両 [公] MT201 形 230 kW × 4 台。全車が電動車
+    brake: curve([[0, kmhs(2.6)], [70, kmhs(2.6)], [240, kmhs(1.05)]]), emergency: curve([[0, kmhs(3.9)], [70, kmhs(3.9)], [240, kmhs(1.57)]]), brakeLag: 0.7, // 70 km/h までは [公]、それより上は [推]
+    resist: [1.2, 0.022, 0.0], aero: 0.0042, // [推]
+    note: "国鉄色は 12 両、更新車は 10 両です。高速域のブレーキと走行抵抗は推定値です。",
+  },
   e5: {
     name: "E5 系", line: "東北新幹線", gauge: "standard", sound: "igbt",
     units: [10], unitName: "両", defaultUnits: 10,
@@ -202,6 +218,9 @@ export function callName({ service, def }) {
 }
 
 /** 使用車両: 形式と両数 */
+/** GLB の節の名前 name が、車両 node（Car1 など）の根元か。形式番号は E の付くもの・付かないもの（200 系）・在来線のカタカナの 3 通り */
+export const isCar = (name, node) => name.startsWith(`${node}_`) && /^Car\d+_(E?\d|Kumoha|Moha|Kuha)/.test(name);
+
 export const stockName = (t) => `${t.def.name} ${t.units} ${t.def.unitName}`;
 
 /** 軌間が合うか（標準軌はバラストとスラブの両方を走れる） */

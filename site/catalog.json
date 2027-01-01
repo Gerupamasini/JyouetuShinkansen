@@ -388,6 +388,403 @@
       }
     },
     {
+      "id": "s200",
+      "name": "200 系新幹線",
+      "subtitle": "JR 東日本（国鉄）・12 両編成（F 編成）と 10 両編成（K 編成）",
+      "kind": "新幹線",
+      "description": "雪に強い「ボディマウント」の床下と排雪器を備え、1982 年に東北・上越新幹線で走り始めた車両。クリームと緑 14 号の国鉄色の 12 両編成（全長 300.3 m、座席 885 席、ビュフェつき）と、前面窓を曲面ガラスに改めた更新車の 10 両編成（250.3 m、762 席）です。丸い鼻先は、保存車 221-1・222-35 と営業していたころの編成を写した 13 枚の写真と国鉄の形式図から、カメラの位置と曲面を同時に解いて求めました。前照灯と尾灯は同じ丸い窓の中にあり、走る向きに合わせて白と赤が入れ替わります。スカートの反り返り、排雪器、窓枠、警笛の穴、開閉カバーのつまみも写真から測っています。室内の寸法、灯の中の形、台車と屋根上機器の細部は推定です。",
+      "variants": [
+        {
+          "key": "f3",
+          "name": "国鉄色・登場時（クリームと緑 14 号）",
+          "note": "12 両・F3 編成"
+        },
+        {
+          "key": "k43",
+          "name": "更新車（飛雲ホワイトと紫苑ブルー）",
+          "note": "10 両・K43 編成",
+          "layout": "10"
+        }
+      ],
+      "lights": [
+        {
+          "variant": "Forward",
+          "name": "新潟方へ走る"
+        },
+        {
+          "variant": "Reverse",
+          "name": "東京方へ走る"
+        },
+        {
+          "variant": "Off",
+          "name": "消灯",
+          "off": true
+        }
+      ],
+      "views": [
+        {
+          "name": "斜め前",
+          "orbit": "60deg 81deg 25m",
+          "target": "144.15m 1.9m 0m",
+          "fov": "36deg"
+        },
+        {
+          "name": "先頭部",
+          "orbit": "50deg 80deg 10.5m",
+          "target": "147.55m 1.75m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "真横から見た鼻",
+          "orbit": "0deg 86deg 12m",
+          "target": "145.75m 2.05m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "正面",
+          "orbit": "90deg 85deg 24m",
+          "target": "146.15m 2.1m 0m",
+          "fov": "20deg"
+        },
+        {
+          "name": "1 号車の側",
+          "orbit": "-60deg 81deg 25m",
+          "target": "-144.15m 1.9m 0m",
+          "fov": "36deg"
+        },
+        {
+          "name": "編成全体",
+          "orbit": "0deg 84deg 320m",
+          "target": "0.00m 2m 0m",
+          "fov": "50deg"
+        },
+        {
+          "name": "12 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "137.58m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "11 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "112.50m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "10 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "87.50m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "9 号車（ビュフェ）",
+          "orbit": "0deg 88deg 30m",
+          "target": "62.50m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "8 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "37.50m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "7 号車（グリーン車）",
+          "orbit": "0deg 88deg 30m",
+          "target": "12.50m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "6 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "-12.50m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "5 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "-37.50m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "4 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "-62.50m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "3 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "-87.50m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "2 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "-112.50m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "1 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "-137.58m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "前面窓",
+          "orbit": "66deg 66deg 5m",
+          "target": "146.55m 3.3m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "灯（新潟方）",
+          "orbit": "48deg 84deg 3.4m",
+          "target": "149.25m 1.72m 0.8m",
+          "fov": "38deg"
+        },
+        {
+          "name": "灯（1 号車）",
+          "orbit": "-48deg 84deg 3.4m",
+          "target": "-149.25m 1.72m 0.8m",
+          "fov": "38deg"
+        },
+        {
+          "name": "スカートと排雪器",
+          "orbit": "54deg 90deg 5m",
+          "target": "149.25m 0.65m 0.3m",
+          "fov": "38deg"
+        },
+        {
+          "name": "乗務員扉と客用扉",
+          "orbit": "0deg 86deg 7m",
+          "target": "144.25m 2.2m 1.5m",
+          "fov": "38deg"
+        },
+        {
+          "name": "屋根（先頭車）",
+          "orbit": "52deg 48deg 17m",
+          "target": "141.15m 3.3m 0m",
+          "fov": "40deg"
+        },
+        {
+          "name": "パンタグラフ",
+          "orbit": "38deg 62deg 8m",
+          "target": "126.55m 4.0m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "車両の間",
+          "orbit": "0deg 86deg 8m",
+          "target": "125.00m 2.2m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "台車",
+          "orbit": "14deg 88deg 5m",
+          "target": "128.75m 0.65m 1.1m",
+          "fov": "40deg"
+        },
+        {
+          "name": "普通車の客室",
+          "orbit": "-90deg 84deg 3m",
+          "target": "137.55m 2.42m 0m",
+          "fov": "75deg",
+          "interior": true
+        },
+        {
+          "name": "グリーン車の客室",
+          "orbit": "-90deg 84deg 3m",
+          "target": "10.30m 2.42m 0m",
+          "fov": "75deg",
+          "interior": true
+        },
+        {
+          "name": "運転台",
+          "orbit": "-90deg 78deg 1.6m",
+          "target": "146.55m 3.42m -0.25m",
+          "fov": "75deg",
+          "interior": true
+        }
+      ],
+      "layouts": {
+        "10": {
+          "views": [
+            {
+              "name": "斜め前",
+              "orbit": "60deg 81deg 25m",
+              "target": "119.15m 1.9m 0m",
+              "fov": "36deg"
+            },
+            {
+              "name": "先頭部",
+              "orbit": "50deg 80deg 10.5m",
+              "target": "122.55m 1.75m 0m",
+              "fov": "38deg"
+            },
+            {
+              "name": "真横から見た鼻",
+              "orbit": "0deg 86deg 12m",
+              "target": "120.75m 2.05m 0m",
+              "fov": "38deg"
+            },
+            {
+              "name": "正面",
+              "orbit": "90deg 85deg 24m",
+              "target": "121.15m 2.1m 0m",
+              "fov": "20deg"
+            },
+            {
+              "name": "1 号車の側",
+              "orbit": "-60deg 81deg 25m",
+              "target": "-119.15m 1.9m 0m",
+              "fov": "36deg"
+            },
+            {
+              "name": "編成全体",
+              "orbit": "0deg 84deg 267m",
+              "target": "0.00m 2m 0m",
+              "fov": "50deg"
+            },
+            {
+              "name": "10 号車",
+              "orbit": "0deg 88deg 30m",
+              "target": "112.58m 2.3m 0m",
+              "fov": "45deg"
+            },
+            {
+              "name": "9 号車（グリーン車）",
+              "orbit": "0deg 88deg 30m",
+              "target": "87.50m 2.3m 0m",
+              "fov": "45deg"
+            },
+            {
+              "name": "8 号車",
+              "orbit": "0deg 88deg 30m",
+              "target": "62.50m 2.3m 0m",
+              "fov": "45deg"
+            },
+            {
+              "name": "7 号車",
+              "orbit": "0deg 88deg 30m",
+              "target": "37.50m 2.3m 0m",
+              "fov": "45deg"
+            },
+            {
+              "name": "6 号車",
+              "orbit": "0deg 88deg 30m",
+              "target": "12.50m 2.3m 0m",
+              "fov": "45deg"
+            },
+            {
+              "name": "5 号車",
+              "orbit": "0deg 88deg 30m",
+              "target": "-12.50m 2.3m 0m",
+              "fov": "45deg"
+            },
+            {
+              "name": "4 号車",
+              "orbit": "0deg 88deg 30m",
+              "target": "-37.50m 2.3m 0m",
+              "fov": "45deg"
+            },
+            {
+              "name": "3 号車",
+              "orbit": "0deg 88deg 30m",
+              "target": "-62.50m 2.3m 0m",
+              "fov": "45deg"
+            },
+            {
+              "name": "2 号車",
+              "orbit": "0deg 88deg 30m",
+              "target": "-87.50m 2.3m 0m",
+              "fov": "45deg"
+            },
+            {
+              "name": "1 号車",
+              "orbit": "0deg 88deg 30m",
+              "target": "-112.58m 2.3m 0m",
+              "fov": "45deg"
+            },
+            {
+              "name": "前面窓",
+              "orbit": "66deg 66deg 5m",
+              "target": "121.55m 3.3m 0m",
+              "fov": "38deg"
+            },
+            {
+              "name": "灯（新潟方）",
+              "orbit": "48deg 84deg 3.4m",
+              "target": "124.25m 1.72m 0.8m",
+              "fov": "38deg"
+            },
+            {
+              "name": "灯（1 号車）",
+              "orbit": "-48deg 84deg 3.4m",
+              "target": "-124.25m 1.72m 0.8m",
+              "fov": "38deg"
+            },
+            {
+              "name": "スカートと排雪器",
+              "orbit": "54deg 90deg 5m",
+              "target": "124.25m 0.65m 0.3m",
+              "fov": "38deg"
+            },
+            {
+              "name": "乗務員扉と客用扉",
+              "orbit": "0deg 86deg 7m",
+              "target": "119.25m 2.2m 1.5m",
+              "fov": "38deg"
+            },
+            {
+              "name": "屋根（先頭車）",
+              "orbit": "52deg 48deg 17m",
+              "target": "116.15m 3.3m 0m",
+              "fov": "40deg"
+            },
+            {
+              "name": "パンタグラフ",
+              "orbit": "38deg 62deg 8m",
+              "target": "101.55m 4.0m 0m",
+              "fov": "38deg"
+            },
+            {
+              "name": "車両の間",
+              "orbit": "0deg 86deg 8m",
+              "target": "100.00m 2.2m 0m",
+              "fov": "38deg"
+            },
+            {
+              "name": "台車",
+              "orbit": "14deg 88deg 5m",
+              "target": "103.75m 0.65m 1.1m",
+              "fov": "40deg"
+            },
+            {
+              "name": "普通車の客室",
+              "orbit": "-90deg 84deg 3m",
+              "target": "112.55m 2.42m 0m",
+              "fov": "75deg",
+              "interior": true
+            },
+            {
+              "name": "グリーン車の客室",
+              "orbit": "-90deg 84deg 3m",
+              "target": "85.30m 2.42m 0m",
+              "fov": "75deg",
+              "interior": true
+            },
+            {
+              "name": "運転台",
+              "orbit": "-90deg 78deg 1.6m",
+              "target": "121.55m 3.42m -0.25m",
+              "fov": "75deg",
+              "interior": true
+            }
+          ]
+        }
+      }
+    },
+    {
       "id": "e1",
       "name": "E1 系新幹線「Max」",
       "subtitle": "JR 東日本・12 両編成（M 編成）",

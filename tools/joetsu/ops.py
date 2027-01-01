@@ -193,6 +193,9 @@ def trains(O):
         out.append(dict(model=model, variant=variant, units=units, edge=e, s=round(s, 2), dir=d, auto=True, shuttle=True, service="臨時"))
     e, s = O.st["新潟 D"]
     out.append(dict(model="e1", variant="toki", units=12, edge=e, s=round(s, 2), dir=-1, auto=True, shuttle=True, service="とき"))
+    e, s = O.st["新潟 U"]
+    s200 = dict(model="s200", variant="f3", units=12, edge=e, s=round(s, 2), dir=-1, auto=True, shuttle=True, service="とき")
     e, s = O.st["六日町 Un"]
     out.append(dict(model="e129", variant="b", units=4, edge=e, s=s, dir=-1, auto=True, shuttle=True, service="普通"))
+    out.append(s200)
     return out
