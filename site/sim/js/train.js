@@ -125,7 +125,8 @@ export class Train {
     this.units = units;
     this.length = c.length;
     this.cars = c.cars;
-    this.mass = this.def.mass * units * 1000;
+    const m = this.def.mass;
+    this.mass = (typeof m === "function" ? m(units) : m) * units * 1000;
   }
 
   /**

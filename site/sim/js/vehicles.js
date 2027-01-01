@@ -56,6 +56,33 @@ export const VEHICLES = {
     resist: [1.2, 0.022, 0.0], aero: 0.0046, // [推]
     note: "8 両編成の公表値で走ります。走行抵抗は推定値です。",
   },
+  e1: {
+    name: "E1 系「Max」", line: "東北・上越新幹線", gauge: "standard", sound: "igbt", // 実車は GTO サイリスタ。その変調音は作っていない
+    prefix: "Max", // Maxとき・Maxたにがわ
+    units: [12], unitName: "両", defaultUnits: 12,
+    consist: () => {
+      // 先頭車 26.05 m + 中間車 25 m × 10 [公]。台車中心間 17.5 m は標準値 [推]
+      const lead = { b: [8.225, -9.275], ends: [13.025, -13.025] }, m = { b: [8.75, -8.75], ends: [12.5, -12.5] };
+      return {
+        length: 302.1,
+        cars: [
+          { node: "Car12", c: 138.025, sgn: 1, ...lead },
+          ...[11, 10, 9, 8, 7, 6, 5, 4, 3, 2].map((no) => ({ node: `Car${no}`, c: 25 * no - 162.5, sgn: 1, ...m })),
+          { node: "Car1", c: -138.025, sgn: -1, ...lead },
+        ],
+      };
+    },
+    eye: [7.05, 3.5, 0], eyeRear: null, seat: [3.3, 3.45, -1.05], seatCar: 5, wheelR: 0.455, body: 1.69, motorGear: 3.63,
+    mass: 692.5 / 12, // t/両 [公] 編成 692.5 t
+    maxSpeed: 240, // [公]
+    powerNotches: 10, brakeNotches: 7, // [推]
+    startAccel: kmhs(1.6), // [公]
+    power: 9840 / 12, // kW/両 [公]
+    brake: curve([[0, kmhs(2.69)], [70, kmhs(2.69)], [118, kmhs(2.23)], [240, kmhs(1.05)]]), // [公]
+    emergency: curve([[0, kmhs(4.04)], [70, kmhs(4.04)], [240, kmhs(1.57)]]), brakeLag: 0.6, // [推] E4 系と同じ
+    resist: [1.2, 0.022, 0.0], aero: 0.0046, // [推] E4 系と同じ
+    note: "12 両編成の公表値で走ります。非常ブレーキと走行抵抗は推定値です。",
+  },
   e2: {
     name: "E2 系 0 番台", line: "東北・上越・北陸新幹線", gauge: "standard", sound: "igbt",
     units: [8, 10], unitName: "両", defaultUnits: 10,
@@ -138,6 +165,26 @@ export const VEHICLES = {
     brake: curve([[0, kmhs(3.0)], [100, kmhs(3.0)]]), emergency: curve([[0, kmhs(4.0)], [100, kmhs(3.8)]]), brakeLag: 0.8, // [公] 常用 3.0・非常 4.0 km/h/s。高速域と遅れは [推]
     resist: [1.65, 0.0247, 0.028], resistPerCar: 0.0078, // kgf/t, kgf/t/(km/h), kgf/(km/h)²: 在来線の一般式（単位重量・先頭・中間）
     note: "加減速度・出力は公表値、質量・走行抵抗は推定値です。",
+  },
+  e129: {
+    name: "E129 系", line: "上越線・信越線・越後線など（在来線）", gauge: "narrow", sound: "igbt",
+    units: [2, 4], unitName: "両", defaultUnits: 4,
+    unitsOf: { a: 2, b: 4 }, // 塗装（編成の種類）ごとに両数が決まっている
+    // 新潟方（+x）からクモハ E129・(モハ E128・モハ E129・)クモハ E128。E128 は逆向き
+    consist: (n) => ({
+      length: 20 * n,
+      cars: Array.from({ length: n }, (_, i) => ({ node: `Car${i + 1}`, c: 10 * (n - 1) - 20 * i, sgn: i % 2 ? -1 : 1, b: [6.9, -6.9], ends: [10, -10] })),
+    }),
+    eye: [8.62, 2.60, -0.855], eyeRear: null, seat: [-2.35, 2.36, -0.92], seatCar: 0, wheelR: 0.43, body: 1.475,
+    mass: (n) => (n === 2 ? 74.2 : 138.5) / n, // t/両 [公] クモハ E129 37.2、モハ E128 31.6、モハ E129 32.7、クモハ E128 37.0
+    maxSpeed: 110, // [公]
+    powerNotches: 5, brakeNotches: 7, // [推]
+    startAccel: kmhs(2.0), // [公]
+    power: 280, // kW/両 [公] MT75B 140 kW × 2 台。どの車両も、台車 2 つの片方だけが動力つき
+    motorGear: 6.06, // [公] 97:16
+    brake: curve([[0, kmhs(3.6)], [110, kmhs(3.6)]]), emergency: curve([[0, kmhs(3.6)], [110, kmhs(3.6)]]), brakeLag: 0.5, // [公] 常用最大・非常とも 3.6 km/h/s。遅れは [推]
+    resist: [1.65, 0.0247, 0.028], resistPerCar: 0.0078, // [推] 在来線の一般式（115 系と同じ）
+    note: "A 編成は 2 両、B 編成は 4 両です。走行抵抗は推定値です。",
   },
 };
 

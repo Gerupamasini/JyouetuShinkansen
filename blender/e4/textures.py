@@ -535,7 +535,7 @@ def grime(sh):
     w = np.clip((y1 - y) / (y1 - y0), 0, 1) * (z > 3.6)
     w = w * w * (3 - 2 * w)
     if S.HEAD:
-        w = w * np.clip((D - S.NOSE_BAR[0]) / .012 + .5, 0, 1)
+        w = w * np.clip((D - S.NOSE_BAR[0] - getattr(S, "SOIL_BACK", 0) * np.clip((y - 1.17) / .35, 0, 1)) / .012 + .5, 0, 1)
     flow = _noise(H, W, (46, 7), rng)
     soil = k * w * (.90 + .12 * flow + .08 * n1)
 

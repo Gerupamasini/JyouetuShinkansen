@@ -10,6 +10,7 @@ import { RealTerrain } from "../../site/sim/js/terrain.js";
 import { Train } from "../../site/sim/js/train.js";
 import { Signals } from "../../site/sim/js/signals.js";
 import { relocate } from "../../site/sim/js/relocate.js";
+import { newcomers, places } from "../../site/sim/js/newcomers.js";
 import { along, bounds, pointAt, project, stations, through, trace } from "../../site/sim/js/map-data.js";
 import { VEHICLES, callName, stockName } from "../../site/sim/js/vehicles.js";
 
@@ -393,7 +394,7 @@ test("列車を駅へ移す: 向きと停止位置が合い、そこから発車
 
 test("地図の通しの経路に、すべての新幹線の列車と、地面の縦断が乗る", () => {
   const line = trace(through(net, main[0])), g = map.ground;
-  for (const d of route.trains.filter((q) => q.model !== "ec115" && q.auto)) {
+  for (const d of route.trains.filter((q) => VEHICLES[q.model].gauge === "standard" && q.auto)) {
     const p = net.edges.get(d.edge).path.at(d.s, {});
     assert.ok(project(line, p.x, p.z).d < 60, d.service);
   }
@@ -415,12 +416,54 @@ test("地図の通しの経路に、すべての新幹線の列車と、地面�
   assert.ok(over > 80 && under < 3, `トンネルの上の地面 ${over} / ${under}`);
 });
 
-test("列車の呼び名: E4 系だけに Max が付き、使用車両と両数が分かる", () => {
+test("列車の呼び名: E1 系・E4 系だけに Max が付き、使用車両と両数が分かる", () => {
   for (const d of route.trains) {
-    const t = load(d), max = d.model === "e4";
+    const t = load(d), max = ["e1", "e4"].includes(d.model);
     assert.equal(callName(t), `${max ? "Max" : ""}${d.service}`);
     assert.equal(stockName(t), `${VEHICLES[d.model].name} ${d.units} 両`);
   }
   assert.equal(callName({ def: VEHICLES.e4, service: "Maxたにがわ" }), "Maxたにがわ"); // 前に保存した路線の名前
   assert.equal(callName({ def: VEHICLES.e4, service: "" }), VEHICLES.e4.name);
+});
+
+test("保存した路線を開く: あとから加わった形式だけを 1 度足し、撤去した列車は戻さない", () => {
+  const start = route.trains, added = ["e5", "e6", "e1", "e129"], old = start.filter((d) => !added.includes(d.model)), ids = (l) => l.map((d) => d.model);
+  assert.deepEqual(ids(newcomers(start, old)), added);
+  assert.deepEqual(newcomers(start, start), []);
+  assert.deepEqual(ids(newcomers(start, old, ["e4", "e2", "ec115", "e5", "e6"])), ["e1", "e129"]); // E5 系・E6 系を撤去したあとに、E1 系・E129 系が加わった
+  assert.deepEqual(newcomers(start, old, ["e4", "e2", "ec115", ...added]), []); // 全部撤去したあと
+  assert.deepEqual(ids(newcomers(start, [])), added); // 前からある形式を全部撤去していた
+});
+
+test("保存した路線に足した列車（あとから加わった形式）は、ほかの列車と重ならず、30 分のうちにどの列車も駅に着く", () => {
+  const hit = (a, b) => a.some(([e, p, q]) => b.some(([f, r, s]) => e === f && p < s + 2 && q > r - 2));
+  for (const after of [0, 420, 1500]) { // 保存するまでに走った秒数
+    const n0 = open(), S0 = new Signals(), before = route.trains.slice(0, 14).map((d) => Object.assign(load(d, n0), { signals: S0 }));
+    for (let k = 0; k < after / 0.2; k++) {
+      S0.now += 0.2;
+      for (const t of before) t.step(0.2, before);
+      S0.step(before);
+    }
+    const saved = JSON.parse(JSON.stringify({ net: n0.toJSON(), trains: before.map((t) => t.toJSON()) }));
+    const n = Network.fromJSON(saved.net), S = new Signals(), trains = saved.trains.map((d) => Object.assign(load(d, n), { signals: S, cab: d.cab }));
+    for (const d of newcomers(route.trains, saved.trains)) {
+      let t = null;
+      for (const p of places(n, VEHICLES[d.model], d)) {
+        t = load(p, n);
+        if (!trains.some((o) => hit(t.spans(), o.spans()))) break;
+        t = null;
+      }
+      assert.ok(t, `${d.model} を置けない`);
+      trains.push(Object.assign(t, { signals: S }));
+    }
+    const calls = new Map(trains.map((t) => [t, 0]));
+    for (let k = 0; k < 1800 / 0.2; k++) {
+      S.now += 0.2;
+      for (const t of trains) t.step(0.2, trains);
+      S.step(trains);
+      for (const t of trains) for (const e of t.events.splice(0)) if (e.type === "arrive") calls.set(t, calls.get(t) + 1);
+      if (k % 50 === 0) trains.forEach((t, i) => trains.slice(i + 1).forEach((o) => assert.ok(!hit(t.spans(), o.spans()), `重なり ${t.model} ${o.model} ${k / 5} 秒`)));
+    }
+    for (const [t, c] of calls) assert.ok(c >= 1, `${after} 秒後の保存: ${t.model} ${t.service} がどの駅にも着かない`);
+  }
 });
