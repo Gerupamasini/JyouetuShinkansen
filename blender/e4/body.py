@@ -16,7 +16,7 @@ import textures as T
 from mesh import Patch, Soup, inside, resample, round_corners, rrect, unit
 from surf import SMEAN, Shell
 
-with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "shape.json")) as _f:
+with open(os.path.join(os.path.dirname(os.path.abspath(hull.__file__)), "shape.json")) as _f:
     SHAPE = json.load(_f)
 _band = [CubicSpline(SHAPE["band_d"], SHAPE[k], bc_type=("natural", (1, 0.0))) for k in ("band_top", "band_bottom")]
 
@@ -591,7 +591,7 @@ class Builder:
             tx[k] = np.stack([r[0] + (r[2] - r[0]) * (a if self.side == "L" else 1 - a), r[1] + (r[3] - r[1]) * (pos[k][..., 2] - z0) / (z1 - z0)], -1)
             mat[k] = "led"
         gl = np.isin(mat, ["glass_side", "glass_cab", "glass_lamp", "led"])
-        cov = inside(sh.uv(np.vstack([[(0, 0)], self.loops["cover"], [(0, 1)]])), uv[tri].mean(1)) if S.HEAD else np.zeros(len(tri), bool)
+        cov = inside(sh.uv(np.vstack([[(0, 0)], self.loops["cover"], [(0, 1)]])), uv[tri].mean(1)) if "cover" in self.loops else np.zeros(len(tri), bool)
         for soup, k in ((self.skin, ~gl & ~cov), (self.glass, gl), (self.cover, cov)):
             if k.any():
                 soup.add(pos[k], N[tri][k], tx[k], mat[k])

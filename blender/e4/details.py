@@ -332,9 +332,8 @@ def plate(sh, soup, x0, x1, z0, z1, off, slope=0.0):
         soup.quads(A, B, n if n[1] > 0 else -n, None, mat)
 
 
-def vent(sh, soup, x0, x1, z0, z1):
-    """大扉の通風口: 奥まった口に横の羽根 17 枚、外側に薄い枠"""
-    n = 17
+def vent(sh, soup, x0, x1, z0, z1, n=17):
+    """大扉の通風口: 奥まった口に横の羽根 n 枚、外側に薄い枠"""
     h = (z1 - z0) / n
     for k in range(n):
         plate(sh, soup, x0 + .004, x1 - .004, z0 + h * (k + .04), z0 + h * (k + .84), -.026, .022)
@@ -361,11 +360,11 @@ def louver(sh, soup, quad, n=17):
         soup.quads(B, sh.pos(f) + sh.nor(f) * .0015, -UP, None, "under_dark")
 
 
-def cable_cover(sh, soup, d0, d1):
-    """b 側の屋根肩を通るケーブルの覆い。両端は平行四辺形の箱 [写真]"""
+def cable_cover(sh, soup, d0, d1, y=1.365, z1=4.288, z2=4.238):
+    """b 側の屋根肩を通るケーブルの覆い。両端は平行四辺形の箱 [写真]。y = 上の縁、z1・z2 = 下の縁（中央・両端の箱）"""
     h = .036
-    q0 = sh.top([(d0, 1.365)])[0, 1]
-    q1, q2 = sh.side([(d0, 4.288)])[0, 1], sh.side([(d0, 4.238)])[0, 1]
+    q0 = sh.top([(d0, y)])[0, 1]
+    q1, q2 = sh.side([(d0, z1)])[0, 1], sh.side([(d0, z2)])[0, 1]
 
     def raised(poly):
         """(d, q) の多角形を h だけ持ち上げた板"""
@@ -502,6 +501,7 @@ def outline(sh, off, z0):
     return P[:, 1:]
 
 
+STRIP = (1.35, 1.40, 3.70, 2.826)                         # 外幌の板: 下端の z、上端の |y|、黒い切れ目の z、片側だけの細い継ぎ目の z（None = 無し）
 GANG = (.375, 1.285, 3.235)                                # 貫通口の半幅、下端、上端
 GANG_OUT, GANG_D = .20, .188                              # 幌の幅と張り出し（連結した状態。連結面は車体の端から .20）
 
@@ -591,13 +591,14 @@ def end(sh, soup, full, cut):
     q = np.linspace(0, 1, 2400)
     pt = np.stack([np.full(2400, S.D_END), q], 1)
     P, A = sh.pos(pt), sh.arc(pt)
-    lo, hi = A[np.where(P[:, 2] >= 1.35)[0][-1]], A[np.where(P[:, 1] >= 1.40)[0][0]]
+    lo, hi = A[np.where(P[:, 2] >= STRIP[0])[0][-1]], A[np.where(P[:, 1] >= STRIP[1])[0][0]]
     cut = [np.interp(-body.band_z(S.D_END, k), -P[:, 2][P[:, 1] > 1.5], A[P[:, 1] > 1.5]) for k in (0, 1)]
-    zg = np.interp(-3.70, -P[:, 2][P[:, 1] > 1.2], A[P[:, 1] > 1.2])
-    zj = np.interp(-2.826, -P[:, 2][P[:, 1] > 1.2], A[P[:, 1] > 1.2])
-    qq = np.stack([np.full(2, S.D_END), np.interp([zj - .010, zj + .010], A, q)], 1)
-    p, n = sh.pos(qq) - sh.nor(qq) * .0105, sh.nor(qq)
-    full.quads(p, p + [-.186, 0, 0], n, None, "gap")
+    zg = np.interp(-STRIP[2], -P[:, 2][P[:, 1] > 1.2], A[P[:, 1] > 1.2])
+    if STRIP[3]:
+        zj = np.interp(-STRIP[3], -P[:, 2][P[:, 1] > 1.2], A[P[:, 1] > 1.2])
+        qq = np.stack([np.full(2, S.D_END), np.interp([zj - .010, zj + .010], A, q)], 1)
+        p, n = sh.pos(qq) - sh.nor(qq) * .0105, sh.nor(qq)
+        full.quads(p, p + [-.186, 0, 0], n, None, "gap")
     for a, c in ((hi, zg - .02), (zg + .03, lo)):
         br = [a] + [v for v in cut if a < v < c] + [c]
         for u, w in zip(br[:-1], br[1:]):
@@ -619,13 +620,13 @@ def end(sh, soup, full, cut):
             tn = np.cross(n, [1.0, 0, 0]) * sg
             tn = tn * (1 if tn[2] * -sg > 0 else -1)
             soup.quads(np.array([p, p + ex]), np.array([p - n * .022, p - n * .022 + ex]), tn, None, "hood")
-    # 屋根肩と z = 3.70 の黒い覆い
+    # 屋根肩と、板の切れ目の黒い覆い
     ya = np.linspace(.98, 1.405, 8)
     pt2 = sh.top(np.stack([ya * 0 + S.D_END, ya], 1))
     P2, N2 = sh.pos(pt2), sh.nor(pt2)
     soup.quads(P2 - N2 * .020, P2 - N2 * .020 + [-.20, 0, 0], N2, None, "hood")
     soup.quads(P2 - N2 * .150, P2 - N2 * .150 + [-.20, 0, 0], -N2, None, "hood")
-    qg = sh.side([(S.D_END, 3.735), (S.D_END, 3.665)])
+    qg = sh.side([(S.D_END, STRIP[2] + .035), (S.D_END, STRIP[2] - .035)])
     P2, N2 = sh.pos(qg), sh.nor(qg)
     soup.quads(P2 + N2 * .004, P2 + N2 * .004 + [-.20, 0, 0], N2, None, "hood")
     # 裾の黒い箱と、車間に垂れるジャンパ線
