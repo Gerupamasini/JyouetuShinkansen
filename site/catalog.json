@@ -1,5 +1,5 @@
 {
-  "title": "上越新幹線シミュレーター",
+  "title": "上越・北陸新幹線シミュレーター",
   "environment": "models/shared/hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr",
   "models": [
     {
@@ -1659,6 +1659,120 @@
           "key": "town_0_0",
           "name": "越後湯沢の街並み",
           "note": "600 m 四方"
+        }
+      ],
+      "views": [
+        {
+          "name": "全体",
+          "orbit": "-35deg 68deg auto"
+        },
+        {
+          "name": "側面",
+          "orbit": "0deg 84deg auto"
+        },
+        {
+          "name": "真上",
+          "orbit": "0deg 5deg auto"
+        }
+      ]
+    },
+    {
+      "id": "hokuriku",
+      "name": "北陸新幹線 高崎〜敦賀",
+      "subtitle": "駅",
+      "kind": "構造物・建物",
+      "description": "シミュレーターの実在路線で使う、安中榛名から敦賀までの 18 駅。線路とホームの位置は OpenStreetMap、屋根の範囲と色は国土地理院の空中写真から組み立てました。屋根の高さ・柱の間隔・外壁の窓割り・1 階の外壁は推定です。高崎は「上越新幹線 大宮〜新潟」の駅を使います。",
+      "parts": true,
+      "variants": [
+        {
+          "key": "annaka",
+          "name": "安中榛名駅",
+          "note": "相対式ホームの上屋と左側の駅舎"
+        },
+        {
+          "key": "karuizawa",
+          "name": "軽井沢駅",
+          "note": "橋上駅舎と南北の通路"
+        },
+        {
+          "key": "sakudaira",
+          "name": "佐久平駅",
+          "note": "うすい緑の上屋と橋上駅舎"
+        },
+        {
+          "key": "ueda",
+          "name": "上田駅",
+          "note": "青灰色の上屋と橋上の通路"
+        },
+        {
+          "key": "nagano",
+          "name": "長野駅",
+          "note": "線路をまたぐ橋上駅舎と駅ビル"
+        },
+        {
+          "key": "iiyama",
+          "name": "飯山駅",
+          "note": "木目の帯の外壁"
+        },
+        {
+          "key": "myoko",
+          "name": "上越妙高駅",
+          "note": "全体をおおう屋根と八角形の「もてなしドーム」"
+        },
+        {
+          "key": "itoigawa",
+          "name": "糸魚川駅",
+          "note": "うすい水色の屋根と三角の明かり取り"
+        },
+        {
+          "key": "kurobe",
+          "name": "黒部宇奈月温泉駅",
+          "note": "濃い紺色の屋根"
+        },
+        {
+          "key": "toyama",
+          "name": "富山駅",
+          "note": "全体をおおう屋根と在来線の高架駅"
+        },
+        {
+          "key": "shintakaoka",
+          "name": "新高岡駅",
+          "note": "うすい緑の屋根"
+        },
+        {
+          "key": "kanazawa",
+          "name": "金沢駅",
+          "note": "全体をおおう屋根、「もてなしドーム」と鼓門"
+        },
+        {
+          "key": "komatsu",
+          "name": "小松駅",
+          "note": "全体をおおう屋根"
+        },
+        {
+          "key": "kaga",
+          "name": "加賀温泉駅",
+          "note": "赤い屋根"
+        },
+        {
+          "key": "awara",
+          "name": "芦原温泉駅",
+          "note": "全体をおおう屋根"
+        },
+        {
+          "key": "fukui",
+          "name": "福井駅",
+          "note": "1 面 2 線の島式ホーム"
+        },
+        {
+          "key": "takefu",
+          "name": "越前たけふ駅",
+          "note": "全体をおおう屋根"
+        },
+        {
+          "key": "tsuruga",
+          "name": "敦賀駅",
+          "note": "舟の形の明かり取り"
         }
       ],
       "views": [

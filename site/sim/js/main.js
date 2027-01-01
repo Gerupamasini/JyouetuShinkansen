@@ -584,7 +584,7 @@ function setupPanels(catalog) {
   $("save-file").addEventListener("click", () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([editor.snapshot()], { type: "application/json" }));
-    a.download = "joetsu-line.json";
+    a.download = `${LINE}-line.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
