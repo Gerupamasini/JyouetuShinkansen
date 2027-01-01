@@ -16,6 +16,7 @@ import math
 import bpy
 import numpy as np
 
+import materials
 import spec as S
 from details import UP, X, box, disc, lathe
 from mesh import Soup, unit
@@ -177,4 +178,4 @@ def show(name, objects):
     for car, o in objects.items():
         for i, m in enumerate(o.data.materials):
             role = next(r for r in MATS if m.name[3:] in (r, *MATS[r].values()))
-            o.data.materials[i] = bpy.data.materials["E4_" + material(role, lit(name, end_of(car, sets)))]
+            o.data.materials[i] = bpy.data.materials[materials.PREFIX + material(role, lit(name, end_of(car, sets)))]

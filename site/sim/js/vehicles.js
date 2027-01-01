@@ -56,6 +56,33 @@ export const VEHICLES = {
     resist: [1.2, 0.022, 0.0], aero: 0.0046, // [推]
     note: "8 両編成の公表値で走ります。走行抵抗は推定値です。",
   },
+  e1: {
+    name: "E1 系「Max」", line: "東北・上越新幹線", gauge: "standard", sound: "igbt", // 実車は GTO サイリスタ。その変調音は作っていない
+    prefix: "Max", // Maxとき・Maxたにがわ
+    units: [12], unitName: "両", defaultUnits: 12,
+    consist: () => {
+      // 先頭車 26.05 m + 中間車 25 m × 10 [公]。台車中心間 17.5 m は標準値 [推]
+      const lead = { b: [8.225, -9.275], ends: [13.025, -13.025] }, m = { b: [8.75, -8.75], ends: [12.5, -12.5] };
+      return {
+        length: 302.1,
+        cars: [
+          { node: "Car12", c: 138.025, sgn: 1, ...lead },
+          ...[11, 10, 9, 8, 7, 6, 5, 4, 3, 2].map((no) => ({ node: `Car${no}`, c: 25 * no - 162.5, sgn: 1, ...m })),
+          { node: "Car1", c: -138.025, sgn: -1, ...lead },
+        ],
+      };
+    },
+    eye: [7.05, 3.5, 0], eyeRear: null, seat: [3.3, 3.45, -1.05], seatCar: 5, wheelR: 0.455, body: 1.69, motorGear: 3.63,
+    mass: 692.5 / 12, // t/両 [公] 編成 692.5 t
+    maxSpeed: 240, // [公]
+    powerNotches: 10, brakeNotches: 7, // [推]
+    startAccel: kmhs(1.6), // [公]
+    power: 9840 / 12, // kW/両 [公]
+    brake: curve([[0, kmhs(2.69)], [70, kmhs(2.69)], [118, kmhs(2.23)], [240, kmhs(1.05)]]), // [公]
+    emergency: curve([[0, kmhs(4.04)], [70, kmhs(4.04)], [240, kmhs(1.57)]]), brakeLag: 0.6, // [推] E4 系と同じ
+    resist: [1.2, 0.022, 0.0], aero: 0.0046, // [推] E4 系と同じ
+    note: "12 両編成の公表値で走ります。非常ブレーキと走行抵抗は推定値です。",
+  },
   e2: {
     name: "E2 系 0 番台", line: "東北・上越・北陸新幹線", gauge: "standard", sound: "igbt",
     units: [8, 10], unitName: "両", defaultUnits: 10,

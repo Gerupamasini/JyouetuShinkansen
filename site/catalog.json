@@ -388,6 +388,240 @@
       }
     },
     {
+      "id": "e1",
+      "name": "E1 系新幹線「Max」",
+      "subtitle": "JR 東日本・12 両編成（M 編成）",
+      "kind": "新幹線",
+      "description": "日本で最初の、全車 2 階建ての新幹線。12 両編成（全長 302.1 m、座席 1,235 席）の全車を、号車ごとの窓割り・大扉・屋根上機器・座席の並びまで作り分けています。塗装は、登場時のスカイグレーとピーコックグリーンの帯（M1 編成）と、リニューアル後の飛雲ホワイト・紫苑ブルーと朱鷺色の帯（M4 編成）。前照灯と尾灯は前面窓の下の同じ窓の中にあり、走る向きに合わせて白と赤が入れ替わります。先頭形状は、保存車 E153-104 を含む 9 枚の写真からカメラの位置と曲面を同時に解いて求めました（輪郭のずれは写真の上で 0.7〜1.2 画素）。中間車の窓・扉・屋根は、各車の側面の写真と鉄道模型の写真で決めています。室内の寸法、灯の中の形、台車とパンタグラフの細部は推定です。",
+      "variants": [
+        {
+          "key": "toki",
+          "name": "朱鷺色の帯（2003〜2012 年）",
+          "note": "実車・M4 編成"
+        },
+        {
+          "key": "green",
+          "name": "ピーコックグリーンの帯（登場時、1994 年〜）",
+          "note": "実車・M1 編成"
+        }
+      ],
+      "lights": [
+        {
+          "variant": "Forward",
+          "name": "新潟方へ走る"
+        },
+        {
+          "variant": "Reverse",
+          "name": "東京方へ走る"
+        },
+        {
+          "variant": "Off",
+          "name": "消灯",
+          "off": true
+        }
+      ],
+      "views": [
+        {
+          "name": "斜め前",
+          "orbit": "60deg 81deg 26m",
+          "target": "144.30m 1.9m 0m",
+          "fov": "36deg"
+        },
+        {
+          "name": "先頭部",
+          "orbit": "50deg 78deg 10.5m",
+          "target": "147.30m 1.85m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "正面",
+          "orbit": "90deg 84deg 24m",
+          "target": "146.30m 2.2m 0m",
+          "fov": "20deg"
+        },
+        {
+          "name": "1 号車の側",
+          "orbit": "-60deg 81deg 26m",
+          "target": "-144.30m 1.9m 0m",
+          "fov": "36deg"
+        },
+        {
+          "name": "編成全体",
+          "orbit": "0deg 84deg 320m",
+          "target": "0m 2m 0m",
+          "fov": "50deg"
+        },
+        {
+          "name": "12 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "138.03m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "11 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "112.50m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "10 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "87.50m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "9 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "62.50m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "8 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "37.50m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "7 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "12.50m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "6 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "-12.50m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "5 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "-37.50m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "4 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "-62.50m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "3 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "-87.50m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "2 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "-112.50m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "1 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "-138.03m 2.3m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "「Max」のマーク（12 号車）",
+          "orbit": "0deg 86deg 6m",
+          "target": "127.12m 2.7m 1.5m",
+          "fov": "38deg"
+        },
+        {
+          "name": "灯（12 号車）",
+          "orbit": "72deg 72deg 4m",
+          "target": "148.03m 2.95m -0.3m",
+          "fov": "38deg"
+        },
+        {
+          "name": "灯（1 号車）",
+          "orbit": "-72deg 72deg 4m",
+          "target": "-148.03m 2.95m 0.3m",
+          "fov": "38deg"
+        },
+        {
+          "name": "屋根（先頭車）",
+          "orbit": "52deg 48deg 17m",
+          "target": "141.03m 3.6m 0m",
+          "fov": "40deg"
+        },
+        {
+          "name": "屋根（車端）",
+          "orbit": "30deg 42deg 8.5m",
+          "target": "50m 4m 0m",
+          "fov": "40deg"
+        },
+        {
+          "name": "パンタグラフ",
+          "orbit": "35deg 58deg 8.5m",
+          "target": "-23.70m 4.1m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "車両の間",
+          "orbit": "0deg 86deg 8m",
+          "target": "25m 2.4m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "大扉と通風口（7 号車）",
+          "orbit": "180deg 86deg 8m",
+          "target": "2.90m 2.4m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "排障器",
+          "orbit": "62deg 97deg 6m",
+          "target": "150m 0.75m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "10 号車 グリーン席",
+          "orbit": "-90deg 83deg 3m",
+          "target": "85.15m 3.35m 0m",
+          "fov": "75deg",
+          "interior": true
+        },
+        {
+          "name": "7 号車 2 階席",
+          "orbit": "-90deg 83deg 3m",
+          "target": "10.15m 3.35m 0m",
+          "fov": "75deg",
+          "interior": true
+        },
+        {
+          "name": "3 号車 2 階席（3+3 列）",
+          "orbit": "-90deg 83deg 3m",
+          "target": "-89.85m 3.35m 0m",
+          "fov": "75deg",
+          "interior": true
+        },
+        {
+          "name": "7 号車 1 階席",
+          "orbit": "-90deg 86deg 3m",
+          "target": "10.15m 1.44m 0.24m",
+          "fov": "60deg",
+          "interior": true
+        },
+        {
+          "name": "5 号車 平屋席",
+          "orbit": "-90deg 80deg 2m",
+          "target": "-47.20m 2.2m 0m",
+          "fov": "75deg",
+          "interior": true
+        },
+        {
+          "name": "運転台",
+          "orbit": "-90deg 76deg 2m",
+          "target": "146.43m 3.12m 0m",
+          "fov": "75deg",
+          "interior": true
+        }
+      ]
+    },
+    {
       "id": "e2",
       "name": "E2 系新幹線 0 番台",
       "subtitle": "JR 東日本・N 編成（8 両）と J 編成（10 両）",
