@@ -339,9 +339,9 @@ test("地図の通しの経路に、すべての新幹線の列車と、地面�
   assert.ok(over > 80 && under < 3, `トンネルの上の地面 ${over} / ${under}`);
 });
 
-test("列車の呼び名: E4 系だけに Max が付き、使用車両と両数が分かる", () => {
+test("列車の呼び名: E1 系・E4 系だけに Max が付き、使用車両と両数が分かる", () => {
   for (const d of route.trains) {
-    const t = load(d), max = d.model === "e4";
+    const t = load(d), max = ["e1", "e4"].includes(d.model);
     assert.equal(callName(t), `${max ? "Max" : ""}${d.service}`);
     assert.equal(stockName(t), `${VEHICLES[d.model].name} ${d.units} 両`);
   }
@@ -350,14 +350,15 @@ test("列車の呼び名: E4 系だけに Max が付き、使用車両と両数�
 });
 
 test("保存した路線を開く: あとから加わった形式だけを 1 度足し、撤去した列車は戻さない", () => {
-  const start = route.trains, old = start.filter((d) => !["e5", "e6"].includes(d.model)), ids = (l) => l.map((d) => d.model);
-  assert.deepEqual(ids(newcomers(start, old)), ["e5", "e6"]);
+  const start = route.trains, added = ["e5", "e6", "e1", "e129"], old = start.filter((d) => !added.includes(d.model)), ids = (l) => l.map((d) => d.model);
+  assert.deepEqual(ids(newcomers(start, old)), added);
   assert.deepEqual(newcomers(start, start), []);
-  assert.deepEqual(newcomers(start, old, ["e4", "e2", "ec115", "e5", "e6"]), []); // 撤去したあと
-  assert.deepEqual(newcomers(start, []).map((d) => d.model), ["e5", "e6"]); // 前からある形式を全部撤去していた
+  assert.deepEqual(ids(newcomers(start, old, ["e4", "e2", "ec115", "e5", "e6"])), ["e1", "e129"]); // E5 系・E6 系を撤去したあとに、E1 系・E129 系が加わった
+  assert.deepEqual(newcomers(start, old, ["e4", "e2", "ec115", ...added]), []); // 全部撤去したあと
+  assert.deepEqual(ids(newcomers(start, [])), added); // 前からある形式を全部撤去していた
 });
 
-test("保存した路線に足した E5 系・E6 系は、ほかの列車と重ならず、30 分のうちにどの列車も駅に着く", () => {
+test("保存した路線に足した列車（あとから加わった形式）は、ほかの列車と重ならず、30 分のうちにどの列車も駅に着く", () => {
   const hit = (a, b) => a.some(([e, p, q]) => b.some(([f, r, s]) => e === f && p < s + 2 && q > r - 2));
   for (const after of [0, 420, 1500]) { // 保存するまでに走った秒数
     const n0 = open(), S0 = new Signals(), before = route.trains.slice(0, 14).map((d) => Object.assign(load(d, n0), { signals: S0 }));

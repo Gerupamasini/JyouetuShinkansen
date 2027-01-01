@@ -22,6 +22,7 @@ X = lambda d: S.X_TIP - d
 WALL = WALL_CAB = S.WALL                         # 外板から内張りまで
 D_CAB, D_CREW, D_STAIR = 7.128, 8.818, 10.265   # 先頭車: 運転室の後ろの壁、乗務員室の後ろの壁、前の出入り台の後ろの壁
 D_SHARE = 10.0                                  # これより前の室内は E444 と E453 で共通
+D_CEIL, D_LIGHT = 9.101, 9.543                  # 先頭車: 前の出入り台の天井の始まりと、灯の位置
 Z_CAB = 1.80
 Z_CEIL_LOW, Z_CEIL_UP, Z_CEIL_ENT = 2.31, 4.34, 3.58
 # 台車中心からの位置（車端へ向かって正）: 客室の端の壁、出入り台の前後の壁
@@ -65,6 +66,8 @@ def lining(b, soup, d0, d1, floors, ztop=9.0):
             sh.wall(soup, c, c, o, -WALL - .002, "reveal")
     if "screen" in b.loops and d0 < 5:
         cut(sh.pt(b.clip(sh.uv(b.loops["screen"]))), False)
+        if "side" in b.loops:                                         # 運転室の横の窓（前面窓と分かれている車両）
+            cut(b.loops["side"])
     ends = np.array([e for e, _z in floors])
     zf = lambda d: np.array([z for _e, z in floors])[np.minimum(np.searchsorted(ends, d), len(floors) - 1)] - .03
     a = d0
@@ -257,7 +260,7 @@ def saloon(b, half, full):
     slab(sh, half, v1, w1, ze, 1, "floor")
     slab(sh, half, a, e, zu, 1, "floor")
     slab(sh, half, v0, v1, zl, 1, "floor")
-    slab(sh, half, 9.101 if S.HEAD else w0, v0, Z_CEIL_ENT, -1, "ceiling")
+    slab(sh, half, D_CEIL if S.HEAD else w0, v0, Z_CEIL_ENT, -1, "ceiling")
     slab(sh, half, v1, w1, Z_CEIL_ENT, -1, "ceiling")
     for d in (v0, v1):
         wall(sh, half, d, zl, 5, (.42, 3.30), "vestibule")
@@ -266,7 +269,7 @@ def saloon(b, half, full):
     for d, s in ((a, -1), (e, 1)):
         end_wall(sh, half, full, d, s, zu, 5, 4.03, "partition" if S.GREEN else "door_blue")
         end_wall(sh, half, full, d, s, zl, Z_CEIL_LOW, 2.16, "door_yellow")
-    for d in (.5 * (w0 + v0) if not S.HEAD else 9.543, .5 * (v1 + w1)):
+    for d in (.5 * (w0 + v0) if not S.HEAD else D_LIGHT, .5 * (v1 + w1)):
         box(half, (X(d), 0, Z_CEIL_ENT - .004), EYE, (.32, .07, .006), "light")
     stairs(full, v0, a)
     stairs(full, v1, e)

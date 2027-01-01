@@ -157,7 +157,7 @@ def niigata(O):
 
 def trains(O):
     """はじめの列車。とき = 途中の一部の駅を通過、たにがわ・各駅停車のとき = すべて停車。
-    E4 系の「Max」は、表示するときに vehicles.js の prefix が付ける。"""
+    E1 系・E4 系の「Max」は、表示するときに vehicles.js の prefix が付ける。"""
     B = O.B
     fast = ["熊谷", "本庄早稲田", "上毛高原"]
     mid = ["本庄早稲田", "上毛高原"]
@@ -191,4 +191,8 @@ def trains(O):
     for model, variant, units, k, d in (("e5", "u", 10, "越後湯沢 E1", -1), ("e6", "z", 7, "浦佐 Wu", 1)):
         e, s = O.st[k]
         out.append(dict(model=model, variant=variant, units=units, edge=e, s=round(s, 2), dir=d, auto=True, shuttle=True, service="臨時"))
+    e, s = O.st["新潟 D"]
+    out.append(dict(model="e1", variant="toki", units=12, edge=e, s=round(s, 2), dir=-1, auto=True, shuttle=True, service="とき"))
+    e, s = O.st["六日町 Un"]
+    out.append(dict(model="e129", variant="b", units=4, edge=e, s=s, dir=-1, auto=True, shuttle=True, service="普通"))
     return out
