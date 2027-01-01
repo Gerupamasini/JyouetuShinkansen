@@ -3,13 +3,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { inTunnel, setTerrain, structureAt } from "../../site/sim/js/ground.js";
-import { Network } from "../../site/sim/js/network.js";
+import { bridges, topOf } from "../../site/sim/js/bridge.js";
+import { inTunnel, setTerrain, structureAt, structures } from "../../site/sim/js/ground.js";
+import { Network, deckAt, wallAt } from "../../site/sim/js/network.js";
 import { RealTerrain } from "../../site/sim/js/terrain.js";
 import { Train } from "../../site/sim/js/train.js";
 import { Signals } from "../../site/sim/js/signals.js";
 import { relocate } from "../../site/sim/js/relocate.js";
-import { along, bounds, project, stations, through, trace } from "../../site/sim/js/map-data.js";
+import { along, bounds, pointAt, project, stations, through, trace } from "../../site/sim/js/map-data.js";
 import { VEHICLES, callName, stockName } from "../../site/sim/js/vehicles.js";
 
 const root = new URL("../../", import.meta.url), dir = new URL("site/sim/routes/joetsu/", root);
@@ -140,6 +141,77 @@ test("構造物と地形が食い違わない: トンネルは地中、高架は
   const h = (o) => terrain.height(f.x - Math.sin(f.th) * o, f.z + Math.cos(f.th) * o);
   const w = [h(-50), h(50)].sort((a, b) => a - b);
   assert.ok(w[1] > 358 && w[1] < 363 && w[0] < 357, `西 / 東 ${w}`);
+});
+
+/** GLB の部品の名前と、いちばん上の節点の値（部品の寸法） */
+const parts = (f) => {
+  const b = readFileSync(new URL(f, root)), g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)));
+  return { names: new Set(g.nodes.map((n) => n.name.replace(/_LOD1/, "").replace(/([._]\d+)+$/, ""))), extras: g.nodes.find((n) => n.extras?.module)?.extras };
+};
+
+/** 複線の新幹線の線路。両端の駅の先も含む */
+const doubles = [...net.edges.values()].filter((e) => e.kind === "slab" && e.pair);
+
+test("高架橋の種類: 橋は高架の区間にあり、橋脚が順に並ぶ。長い橋は上下線とも同じ形", () => {
+  const forms = {}, named = new Map();
+  for (const e of net.edges.values()) for (const [s0, s1, at, form, name] of e.spans || []) {
+    assert.ok(["beam", "box", "var", "arch"].includes(form), form);
+    assert.ok(s0 > -0.1 && s1 < e.length + 0.1 && s1 - s0 > 20, `${e.id} ${s0}`);
+    assert.ok(at.every((v, i) => v >= s0 - 0.1 && v <= s1 + 0.1 && (!i || v > at[i - 1] + 5)), `${e.id} 橋脚 ${at}`);
+    assert.ok(structures(e).some((q) => q.type === "viaduct" && q.s0 < s1 && q.s1 > s0), `${e.id} ${s0} は高架でない`);
+    forms[form] = (forms[form] || 0) + 1;
+    if (name && e.pair) named.set(name, [...(named.get(name) || []), form]);
+  }
+  assert.ok(forms.beam > 20 && forms.box > 30 && forms.var > 10 && forms.arch === 2, JSON.stringify(forms));
+  assert.ok(named.size > 30);
+  for (const [name, l] of named) assert.equal(new Set(l).size, 1, name);
+  // 赤谷川橋梁: 橋長 298 m、中央径間 126 m。谷は深く、アーチが入る
+  const e = doubles.find((q) => q.spans?.some((o) => o[3] === "arch")), q = e.spans.find((o) => o[3] === "arch"), p = e.path.at((q[0] + q[1]) / 2, {});
+  near(q[1] - q[0], 298, 1);
+  near(Math.max(...q[2].slice(1).map((v, i) => v - q[2][i])), 126, 0.5);
+  assert.ok(p.y - terrain.height(p.x, p.z) > 35);
+  assert.equal(bridges(e).piers.filter((o) => o.s > q[0] - 1 && o.s < q[1] + 1).length, 6);
+});
+
+test("防音壁: 高架の外側はすべて種類が決まっていて、測定地点の種類と県内の延長が資料と合う", () => {
+  const X = parts("models/wayside/game/wayside_viaduct.glb").extras, len = {};
+  const north = at(stop("越後湯沢", "slab")).z;
+  let gap = 0, raise = 0, absorb = 0, total = 0;
+  for (const e of doubles) for (const q of structures(e)) for (let s = q.s0 + 5; s < q.s1; s += 10) {
+    if (q.type !== "viaduct" || deckAt(e, s)[e.pair > 0 ? 0 : 1] >= 0) continue;
+    const k = wallAt(e, s, -e.pair), p = e.path.at(s, {});
+    assert.match(k, /^[lwh]a?[ck]?$/);
+    if (!e.walls?.some(([a, b]) => s >= a && s < b)) gap += 10;
+    len[k[0]] = (len[k[0]] || 0) + 10;
+    total += 10;
+    if (p.z < north) (raise += /[ck]/.test(k) ? 10 : 0), (absorb += k.includes("a") ? 10 : 0);
+  }
+  assert.ok(gap < total * 0.01, `種類のない所 ${gap} m`);
+  for (const k of ["l", "w", "h"]) assert.ok(len[k] > total * 0.1, `${k} ${len[k]}`);
+  near(raise, 9727, 1000, "嵩上げ");
+  near(absorb, 13921, 1400, "吸音板");
+  assert.deepEqual(["l", "h", "wa", "hak"].map((k) => topOf(k, X)), [1.65, 2.6, 2.6, 3.7]); // 埼玉県の測定結果の壁の高さ
+  // 測定地点（大宮からの距離 km）の下り側の壁
+  const line = trace(through(net, doubles.find((e) => e.pair > 0))), u0 = along(line, stations(net)).find((q) => q.name === "大宮").u;
+  for (const [km, k] of [[17.5, "h"], [32.0, "hk"], [37.7, "h"], [43.1, "h"], [58.6, "h"]]) {
+    const p = pointAt(line, u0 + km * 1000), n = net.nearestEdge(p.x, p.z, 12, (e) => e.kind === "slab" && e.pair > 0);
+    assert.equal(wallAt(n.edge, n.s, -1), k, `${km} km`);
+  }
+  // 消雪の散水設備は、上毛高原から北の高架橋だけ
+  const jomo = at(stop("上毛高原", "slab")).z;
+  for (const e of doubles) if (e.length > 3000 && structures(e).some((q) => q.type === "viaduct")) assert.equal(Boolean(e.snow), e.path.at(e.length / 2, {}).z < jomo, `${e.id} の消雪設備`);
+});
+
+test("高架橋の組み立てに使う部品が、詳細版と軽量版の両方にある", () => {
+  const src = readFileSync(new URL("site/sim/js/viaduct.js", root), "utf8"), want = new Set(["ColumnJacket", "Column", "GerberA", "GerberB"]);
+  for (const m of src.matchAll(/\bP\.([A-Z]\w+)|(?:put|stack)\("(\w+)"/g)) want.add(m[1] || m[2]);
+  for (const k of ["Box", "Rib", "Wall", "Head", "Tee"]) for (const s of ["Outer", "Inner"]) want.add(k + s);
+  for (const k of "lwhack") want.add(`Fence_${k}`);
+  for (const lod of ["", "_lod1"]) {
+    const { names, extras } = parts(`models/wayside/game/wayside_viaduct${lod}.glb`);
+    for (const k of want) assert.ok(names.has(k), k + lod);
+    for (const m of src.matchAll(/\bX\.(\w+)/g)) assert.ok(Number.isFinite(extras[m[1]]), `寸法 ${m[1]}${lod}`);
+  }
 });
 
 test("置いてある部品の GLB がすべてあり、軽量版もある", () => {
