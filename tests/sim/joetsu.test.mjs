@@ -266,9 +266,9 @@ test("地図の通しの経路に、すべての新幹線の列車と、地面�
   assert.ok(over > 80 && under < 3, `トンネルの上の地面 ${over} / ${under}`);
 });
 
-test("列車の呼び名: E4 系だけに Max が付き、使用車両と両数が分かる", () => {
+test("列車の呼び名: E1 系・E4 系だけに Max が付き、使用車両と両数が分かる", () => {
   for (const d of route.trains) {
-    const t = load(d), max = d.model === "e4";
+    const t = load(d), max = ["e1", "e4"].includes(d.model);
     assert.equal(callName(t), `${max ? "Max" : ""}${d.service}`);
     assert.equal(stockName(t), `${VEHICLES[d.model].name} ${d.units} 両`);
   }

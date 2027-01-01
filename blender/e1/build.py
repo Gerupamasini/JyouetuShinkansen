@@ -207,6 +207,7 @@ def build(variant="toki", reuse=False, only=None):
 
 
 DARK = {"glass_side": "glass_dark", "glass_cab": "glass_dark"}
+SLATS = ("white", "slat", "slat_dark")
 
 
 def build_light(variant="toki", reuse=False):
@@ -235,7 +236,12 @@ def build_light(variant="toki", reuse=False):
         q, bs = car_soups(no, sh[no], 2.0)
         q["glass"].M = [np.array([DARK.get(m, m) for m in a], object) for a in q["glass"].M]
         small = q["fit"].pick(lambda m: m not in ("bolt", "mark_line"))
-        t.put(no, "Fittings", t.mesh(f"Fittings_{S.KEY[no]}", lambda: thin(small.to_object("f", coll, M), .22), M))
+
+        def light_fit():
+            """格子の羽根は間引くとつぶれて、奥の暗い箱が見えてしまう。薄い板のまま残す"""
+            o = thin(small.pick(lambda m: m not in SLATS).to_object("f", coll, M), .22)
+            return bl.join([o, small.pick(lambda m: m in SLATS).to_object("s", coll, M)], "f")
+        t.put(no, "Fittings", t.mesh(f"Fittings_{S.KEY[no]}", light_fit, M))
         t.marks(no, sh[no], q["glass"], M)
         rest = q["skin"].merge(q["glass"].pick(lambda m: m != "led"))
         if S.HEAD:
