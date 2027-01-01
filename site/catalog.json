@@ -1415,6 +1415,271 @@
       ]
     },
     {
+      "id": "e129",
+      "name": "E129 系電車",
+      "subtitle": "JR 東日本 新潟車両センター・A 編成（2 両）と B 編成（4 両）",
+      "kind": "電車",
+      "description": "2014 年から新潟の普通列車で走る E129 系の 4 両編成（B 編成、全長 80 m、座席 220 席）と 2 両編成（A 編成、40 m、100 席）。黄色と朱鷺色の帯を巻いたステンレスの車体、黒い前面と白い縁、貫通扉と幌、連結器とスカートを、実車の写真から測って作りました。窓・扉・行先表示・標記は左右と車種ごとに作り分け、帯の境目は形で切っているので、近づいてもぼやけません。ロングシートとボックス席、優先席、便所のある客室、左手 1 本のハンドルの運転台、DT71・TR255 台車、屋根上と床下の機器つき。床下の奥と室内の寸法は推定です。",
+      "exposure": 0.85,
+      "variants": [
+        {
+          "key": "b",
+          "name": "B 編成",
+          "note": "4 両・実車 B16 編成"
+        },
+        {
+          "key": "a",
+          "name": "A 編成",
+          "note": "2 両・ワンマン・実車 A6 編成",
+          "layout": "2"
+        }
+      ],
+      "layouts": {
+        "2": {
+          "views": [
+            {
+              "name": "斜め前",
+              "orbit": "62deg 81deg 15m",
+              "target": "15.6m 1.95m 0m",
+              "fov": "36deg"
+            },
+            {
+              "name": "前面",
+              "orbit": "68deg 82deg 6.2m",
+              "target": "19.2m 2.1m 0m",
+              "fov": "38deg"
+            },
+            {
+              "name": "正面",
+              "orbit": "90deg 86deg 14m",
+              "target": "19m 2.1m 0m",
+              "fov": "20deg"
+            },
+            {
+              "name": "編成全体",
+              "orbit": "0deg 85deg 44m",
+              "target": "0m 2m 0m",
+              "fov": "50deg"
+            },
+            {
+              "name": "クモハ E129",
+              "orbit": "0deg 88deg 23m",
+              "target": "10m 2.1m 0m",
+              "fov": "46deg"
+            },
+            {
+              "name": "クモハ E128",
+              "orbit": "0deg 88deg 23m",
+              "target": "-10m 2.1m 0m",
+              "fov": "46deg"
+            },
+            {
+              "name": "最後尾",
+              "orbit": "-62deg 81deg 15m",
+              "target": "-15.6m 1.95m 0m",
+              "fov": "36deg"
+            },
+            {
+              "name": "屋根",
+              "orbit": "55deg 48deg 14m",
+              "target": "13.5m 3.4m 0m",
+              "fov": "40deg"
+            },
+            {
+              "name": "パンタグラフ",
+              "orbit": "-35deg 62deg 7.5m",
+              "target": "3.2m 4.1m 0m",
+              "fov": "38deg"
+            },
+            {
+              "name": "連結器とスカート",
+              "orbit": "62deg 92deg 4.6m",
+              "target": "19.5m 0.9m 0.2m",
+              "fov": "38deg"
+            },
+            {
+              "name": "客用扉",
+              "orbit": "0deg 87deg 5.2m",
+              "target": "10.46m 2.2m 1.4m",
+              "fov": "40deg"
+            },
+            {
+              "name": "台車",
+              "orbit": "15deg 88deg 4.6m",
+              "target": "3.1m 0.7m 1m",
+              "fov": "40deg"
+            },
+            {
+              "name": "床下機器",
+              "orbit": "8deg 88deg 8m",
+              "target": "10m 0.8m 1.2m",
+              "fov": "46deg"
+            },
+            {
+              "name": "車両の間",
+              "orbit": "0deg 86deg 7m",
+              "target": "0m 2.1m 0m",
+              "fov": "38deg"
+            },
+            {
+              "name": "ロングシート",
+              "orbit": "90deg 84deg 3m",
+              "target": "13m 2.4m 0m",
+              "fov": "75deg",
+              "interior": true
+            },
+            {
+              "name": "ボックス席",
+              "orbit": "28deg 66deg 1.9m",
+              "target": "7.1m 2.0m -0.75m",
+              "fov": "70deg",
+              "interior": true
+            },
+            {
+              "name": "便所と車いすの場所",
+              "orbit": "-90deg 80deg 2.4m",
+              "target": "-2.4m 2.3m 0m",
+              "fov": "75deg",
+              "interior": true
+            },
+            {
+              "name": "運転台",
+              "orbit": "-83deg 73deg 1.75m",
+              "target": "19.55m 2.2m -0.86m",
+              "fov": "75deg",
+              "interior": true
+            }
+          ]
+        }
+      },
+      "views": [
+        {
+          "name": "斜め前",
+          "orbit": "62deg 81deg 15m",
+          "target": "35.6m 1.95m 0m",
+          "fov": "36deg"
+        },
+        {
+          "name": "前面",
+          "orbit": "68deg 82deg 6.2m",
+          "target": "39.2m 2.1m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "正面",
+          "orbit": "90deg 86deg 14m",
+          "target": "39m 2.1m 0m",
+          "fov": "20deg"
+        },
+        {
+          "name": "編成全体",
+          "orbit": "0deg 85deg 88m",
+          "target": "0m 2m 0m",
+          "fov": "50deg"
+        },
+        {
+          "name": "クモハ E129",
+          "orbit": "0deg 88deg 23m",
+          "target": "30m 2.1m 0m",
+          "fov": "46deg"
+        },
+        {
+          "name": "モハ E128",
+          "orbit": "0deg 88deg 23m",
+          "target": "10m 2.1m 0m",
+          "fov": "46deg"
+        },
+        {
+          "name": "モハ E129",
+          "orbit": "0deg 88deg 23m",
+          "target": "-10m 2.1m 0m",
+          "fov": "46deg"
+        },
+        {
+          "name": "クモハ E128",
+          "orbit": "0deg 88deg 23m",
+          "target": "-30m 2.1m 0m",
+          "fov": "46deg"
+        },
+        {
+          "name": "最後尾",
+          "orbit": "-62deg 81deg 15m",
+          "target": "-35.6m 1.95m 0m",
+          "fov": "36deg"
+        },
+        {
+          "name": "屋根",
+          "orbit": "55deg 48deg 14m",
+          "target": "33.5m 3.4m 0m",
+          "fov": "40deg"
+        },
+        {
+          "name": "パンタグラフ",
+          "orbit": "-35deg 62deg 7.5m",
+          "target": "23.2m 4.1m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "連結器とスカート",
+          "orbit": "62deg 92deg 4.6m",
+          "target": "39.5m 0.9m 0.2m",
+          "fov": "38deg"
+        },
+        {
+          "name": "客用扉",
+          "orbit": "0deg 87deg 5.2m",
+          "target": "30.46m 2.2m 1.4m",
+          "fov": "40deg"
+        },
+        {
+          "name": "台車",
+          "orbit": "15deg 88deg 4.6m",
+          "target": "23.1m 0.7m 1m",
+          "fov": "40deg"
+        },
+        {
+          "name": "床下機器",
+          "orbit": "8deg 88deg 8m",
+          "target": "30m 0.8m 1.2m",
+          "fov": "46deg"
+        },
+        {
+          "name": "車両の間",
+          "orbit": "0deg 86deg 7m",
+          "target": "20m 2.1m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "ロングシート",
+          "orbit": "90deg 84deg 3m",
+          "target": "33m 2.4m 0m",
+          "fov": "75deg",
+          "interior": true
+        },
+        {
+          "name": "ボックス席",
+          "orbit": "28deg 66deg 1.9m",
+          "target": "27.1m 2.0m -0.75m",
+          "fov": "70deg",
+          "interior": true
+        },
+        {
+          "name": "優先席",
+          "orbit": "90deg 80deg 2.4m",
+          "target": "22.4m 2.3m 0m",
+          "fov": "75deg",
+          "interior": true
+        },
+        {
+          "name": "運転台",
+          "orbit": "-83deg 73deg 1.75m",
+          "target": "39.55m 2.2m -0.86m",
+          "fov": "75deg",
+          "interior": true
+        }
+      ]
+    },
+    {
       "id": "track",
       "name": "線路",
       "subtitle": "シミュレーター用の部品キット",
