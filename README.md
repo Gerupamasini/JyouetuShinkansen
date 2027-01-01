@@ -7,6 +7,7 @@
 | --- | --- |
 | ![全体マップ](models/joetsu/renders/sim_map.jpg) | ![大宮駅](models/joetsu/renders/sim_omiya.jpg) |
 | ![長岡駅](models/joetsu/renders/sim_nagaoka.jpg) | ![新潟駅](models/joetsu/renders/sim_niigata.jpg) |
+| ![防音壁を嵩上げした高架橋（熊谷付近）](models/joetsu/renders/sim_viaduct.jpg) | ![赤谷川橋梁](models/joetsu/renders/sim_akaya.jpg) |
 
 ## 動かす
 
@@ -36,12 +37,16 @@ node --test tests/sim/*.test.mjs
 | --- | --- | --- | --- |
 | E4 系「Max」 | 8・16 | 朱鷺色の帯、山吹色の帯 | 新幹線（はじめに 8 本） |
 | E2 系 0 番台 | N 編成 8、J 編成 10 | N 編成は真紅の帯、J 編成はつつじピンクの帯 | 新幹線（はじめに 5 本） |
+| E5 系 | 10 | 常盤グリーン・飛雲ホワイト（U 編成） | 新幹線（はじめに 1 本、臨時） |
+| E6 系 | 7 | 茜色・飛雲ホワイト（Z 編成） | 新幹線（はじめに 1 本、臨時） |
 | 115 系 1000 番台 | 3・6 | 1 次・2 次・3 次新潟色、懐かしの新潟色 | 上越線 越後湯沢〜浦佐（はじめに 1 本、普通） |
 | E129 系 | A 編成 2、B 編成 4 | 黄色と朱鷺色の帯 | 上越線 越後湯沢〜浦佐（はじめに 1 本、普通） |
 
 - 運転画面の「乗る列車」で乗り換え、「塗装」「両数」で切り替えます。
+- 全体マップ（`M`）の列車の一覧には、列車名の下に使用車両と両数が出ます。E4 系の列車名には「Max」が付きます（Maxとき・Maxたにがわ）。
 - E2 系と E129 系は塗装（編成の種類）と両数が組になっていて、片方を替えるともう片方も替わります。
 - 性能の値は `site/sim/js/vehicles.js` に **[公]**（公表値）と **[推]**（推定値）を分けて書いています。
+- E5 系・E6 系は、この路線の定期列車としてではなく、走らせて楽しむために入れています。質量・出力・起動加速度は公表値、減速度と走行抵抗は推定値です。最高速度は 320 km/h ですが、線路の制限速度までしか出しません。
 - 115 系の 6 両は、同じ 3 両編成を 2 本つないだものです。車番は 2 本とも同じです。
 
 ## 操作
@@ -59,22 +64,24 @@ node --test tests/sim/*.test.mjs
 
 ## 容量
 
-リポジトリのファイルは約 644 MB、公開するサイトは約 616 MB です（GitHub Pages の上限は 1 GB。1 MB = 100 万バイト）。
+リポジトリのファイルは約 734 MB、公開するサイトは約 700 MB です（GitHub Pages の上限は 1 GB。1 MB = 100 万バイト）。
 
 | 内容 | 場所 | 大きさ |
 | --- | --- | ---: |
 | E4 系（2 塗装 × 8・16 両、詳細版と軽量版） | `models/e4/game` | 175.2 MB |
-| 駅・高架橋・街並み（駅 53.4、街並み 30.7、高架橋など 30.7） | `models/joetsu/game` | 114.8 MB |
+| 駅・高架橋・街並み（駅 53.4、街並み 30.7、高架橋など 29.9） | `models/joetsu/game` | 114.0 MB |
 | E2 系（N 編成 8 両・J 編成 10 両、詳細版と軽量版） | `models/e2/game` | 102.1 MB |
+| E5 系（10 両、詳細版と軽量版） | `models/e5/game` | 45.7 MB |
+| E6 系（7 両、詳細版と軽量版） | `models/e6/game` | 39.6 MB |
 | 115 系（4 塗装、詳細版と軽量版） | `models/ec115/game` | 86.1 MB |
 | E129 系（A 編成 2 両・B 編成 4 両、詳細版と軽量版） | `models/e129/game` | 54.5 MB |
 | 沿線の空中写真 | `site/sim/routes/joetsu/photo` | 43.4 MB |
 | 地形（標高・土地利用） | `site/sim/routes/joetsu/land` | 18.9 MB |
-| 線路・設備・建物・樹木の部品 | `models/{track,wayside,building,tree}/game` | 10.1 MB |
+| 線路・設備・建物・樹木の部品 | `models/{track,wayside,building,tree}/game` | 10.3 MB |
 | 空（HDRI） | `models/shared/hdri` | 5.5 MB |
 | 地図・建物の輪郭・線形など | `site/sim/routes/joetsu` のほか | 3.9 MB |
 | プログラムと地面の画像 | `site/sim/js`・`assets` | 1.2 MB |
-| Blender で作り直すための素材とスクリプト（サイトには載らない） | `models/*/textures`・`blender`・`tools` | 約 27 MB |
+| Blender で作り直すための素材とスクリプト（サイトには載らない） | `models/*/textures`・`blender`・`tools` | 約 31 MB |
 
 車両は、塗装・両数ごとに編成全体の形を別々のファイルに持つので大きくなっています。地形・写真・建物と詳細版の車両は、近くに来たものだけを順に読みます。
 
@@ -108,6 +115,10 @@ python3 tools/joetsu/land.py tone && python3 tools/joetsu/land.py photo && pytho
 
 ```bash
 python3 tools/joetsu/town.py && python3 tools/joetsu/city.py && python3 tools/joetsu/map.py
+```
+
+```bash
+node tools/joetsu/viaducts.mjs
 ```
 
 ## 出典

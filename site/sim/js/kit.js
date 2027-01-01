@@ -144,9 +144,9 @@ export class Builder {
   /**
    * 部品を曲げながら追加する。
    * frame(x): 部品の x から枠を返す。turn: 左右前後を入れ替える（180° 回転）。len: 部品の長さ（turn のとき使う）
-   * mirror: 左右だけを裏返す。dy, dz: ずらし、sx, sy, sz: 倍率、adjust(v, 枠): 最後に局所座標を直す
+   * mirror: 左右だけを裏返す。dy, dz: ずらし、sx, sy, sz: 倍率、du: 模様の横ずらし、adjust(v, 枠): 最後に局所座標を直す
    */
-  bend(prims, frame, { turn = false, mirror = false, len = 0, dy = 0, dz = 0, sx = 1, sy = 1, sz = 1, adjust = null } = {}) {
+  bend(prims, frame, { turn = false, mirror = false, len = 0, dy = 0, dz = 0, sx = 1, sy = 1, sz = 1, du = 0, adjust = null } = {}) {
     const { x: ox, y: oy, z: oz } = this.origin;
     const cache = new Map();
     const v = [0, 0, 0];
@@ -179,6 +179,7 @@ export class Builder {
       }
       b.pos.n = b.nor.n = w;
       b.uv.a.set(p.uv, b.uv.n);
+      if (du) for (let i = b.uv.n, end = i + n * 2; i < end; i += 2) b.uv.a[i] += du;
       b.uv.n += n * 2;
       const I = b.idx.a, m = b.idx.n;
       const fl = mirror ? 1 : 0;
@@ -191,18 +192,34 @@ export class Builder {
     }
   }
 
-  /** 同じ形をたくさん置く */
-  put(prims, matrix) {
-    if (this.bake) {
-      const m = matrix.elements, { x, y, z } = this.origin;
-      const f = [m[12] + x, m[13] + y, m[14] + z, m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]];
-      this.bend(prims, (d) => {
-        const g = f.slice();
-        for (let i = 0; i < 3; i++) g[i] += m[i] * d;
-        return g;
-      });
-      return;
+  /** 部品を行列 m（原点からの相対）で動かして、結合する */
+  _add(prims, m) {
+    for (const p of prims) {
+      const b = this._of(p.mat), n = p.count, base = b.pos.n / 3;
+      b.pos.need(n * 3);
+      b.nor.need(n * 3);
+      b.uv.need(n * 2);
+      b.idx.need(p.idx.length);
+      const P = b.pos.a, N = b.nor.a, I = b.idx.a, S = p.pos, T = p.nor;
+      let w = b.pos.n;
+      for (let i = 0; i < n * 3; i += 3, w += 3) {
+        const x = S[i], y = S[i + 1], z = S[i + 2], a = T[i], c = T[i + 1], d = T[i + 2];
+        for (let k = 0; k < 3; k++) {
+          P[w + k] = m[12 + k] + m[k] * x + m[4 + k] * y + m[8 + k] * z;
+          N[w + k] = m[k] * a + m[4 + k] * c + m[8 + k] * d;
+        }
+      }
+      b.pos.n = b.nor.n = w;
+      b.uv.a.set(p.uv, b.uv.n);
+      b.uv.n += n * 2;
+      for (let i = 0, q = b.idx.n; i < p.idx.length; i++) I[q + i] = p.idx[i] + base;
+      b.idx.n += p.idx.length;
     }
+  }
+
+  /** 同じ形をたくさん置く。bake: 区間に数個しかない部品を、InstancedMesh にせず結合する */
+  put(prims, matrix, bake = this.bake) {
+    if (bake) return this._add(prims, matrix.elements);
     let l = this.inst.get(prims);
     if (!l) this.inst.set(prims, (l = []));
     l.push(matrix.clone());
@@ -220,7 +237,7 @@ export class Builder {
       geo.setAttribute("uv", new THREE.BufferAttribute(b.uv.a.slice(0, b.uv.n), 2));
       geo.setIndex(new THREE.BufferAttribute(b.pos.n / 3 < 65536 ? new Uint16Array(b.idx.a.subarray(0, b.idx.n)) : b.idx.a.slice(0, b.idx.n), 1));
       const m = new THREE.Mesh(geo, mat);
-      m.castShadow = cast;
+      m.castShadow = cast && !mat.transparent;
       m.receiveShadow = receive;
       g.add(m);
     }

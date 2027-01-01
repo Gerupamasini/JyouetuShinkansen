@@ -15,9 +15,23 @@ const curve = (pts) => (v) => {
   return pts[pts.length - 1][1];
 };
 
+/** 東京方の先頭車（号車 a）から b 号車までの編成を、b 号車を +u 側にして並べる。中間車の GLB は +x が東京方なので sgn = -1 */
+const fromTokyo = (a, b, head, mid) => {
+  const no = Array.from({ length: b - a + 1 }, (_, i) => b - i), size = (n) => (n === a || n === b ? head : mid);
+  const length = no.reduce((s, n) => s + size(n).length, 0);
+  let u = length / 2;
+  const cars = no.map((n) => {
+    const q = size(n), c = u - q.length / 2;
+    u -= q.length;
+    return { node: `Car${n}`, c, sgn: n === b ? 1 : -1, b: q.b, ends: [q.length / 2, -q.length / 2] };
+  });
+  return { length, cars };
+};
+
 export const VEHICLES = {
   e4: {
     name: "E4 系「Max」", line: "東北・上越新幹線", gauge: "standard", sound: "igbt",
+    prefix: "Max", // 列車名の頭に付ける（Maxとき・Maxたにがわ）。オール 2 階建ての形式だけ
     units: [8, 16], unitName: "両", defaultUnits: 8,
     files: { 16: "_16" }, // 16 両は、中央の連結器をつないだ姿の別の GLB
     consist: (n) => {
@@ -67,6 +81,39 @@ export const VEHICLES = {
     brake: curve([[0, kmhs(2.7)], [70, kmhs(2.7)], [240, kmhs(1.15)]]), emergency: curve([[0, kmhs(4.0)], [70, kmhs(4.0)], [240, kmhs(1.7)]]), brakeLag: 0.5, // [推]
     resist: [1.2, 0.022, 0.0], aero: 0.0036, // [推]
     note: "N 編成は 8 両、J 編成は 10 両です。ブレーキと走行抵抗は推定値です。",
+  },
+  e5: {
+    name: "E5 系", line: "東北新幹線", gauge: "standard", sound: "igbt",
+    units: [10], unitName: "両", defaultUnits: 10,
+    // GLB は +x が東京方（1 号車）。上越新幹線は +u が新潟方なので、編成ごと 180 度回して並べる
+    consist: () => fromTokyo(1, 10, { length: 26.5, b: [8, -9.5] }, { length: 25, b: [8.75, -8.75] }),
+    eye: [5.75, 2.55, -0.34], eyeRear: null, seat: [0.52, 2.42, -1.12], seatCar: 4, wheelR: 0.43, body: 1.675, backs: true,
+    motorGear: 2.65, // [公] 82:31
+    mass: 453.5 / 10, // t/両 [公] 編成 453.5 t
+    maxSpeed: 320, // [公]（この路線では線路の制限速度まで）
+    powerNotches: 10, brakeNotches: 7, // [推]
+    startAccel: kmhs(1.71), // [公]
+    power: 9600 / 10, // kW/両 [公] 300 kW × 32 台
+    brake: curve([[0, kmhs(2.7)], [70, kmhs(2.7)], [320, kmhs(1.05)]]), // [推]
+    emergency: curve([[0, kmhs(4.0)], [70, kmhs(4.0)], [320, kmhs(1.6)]]), brakeLag: 0.6, // [推]
+    resist: [1.2, 0.022, 0.0], aero: 0.0036, // [推]
+    note: "質量・出力・起動加速度は公表値、減速度と走行抵抗は推定値です。",
+  },
+  e6: {
+    name: "E6 系", line: "秋田新幹線", gauge: "standard", sound: "igbt",
+    units: [7], unitName: "両", defaultUnits: 7,
+    consist: () => fromTokyo(11, 17, { length: 23.075, b: [5.7875, -8.3625] }, { length: 20.5, b: [7.075, -7.075] }),
+    eye: [5.2, 2.5, -0.34], eyeRear: null, seat: [0.34, 2.38, -0.95], seatCar: 3, wheelR: 0.43, body: 1.4725, backs: true,
+    motorGear: 2.65, // [推] 主電動機が同じ E5 系の値
+    mass: 306.5 / 7, // t/両 [公] 編成 306.5 t
+    maxSpeed: 320, // [公]（この路線では線路の制限速度まで）
+    powerNotches: 10, brakeNotches: 7, // [推]
+    startAccel: kmhs(1.71), // [公] 新幹線区間
+    power: 6000 / 7, // kW/両 [公] 300 kW × 20 台
+    brake: curve([[0, kmhs(2.7)], [70, kmhs(2.7)], [320, kmhs(1.05)]]), // [推]
+    emergency: curve([[0, kmhs(4.0)], [70, kmhs(4.0)], [320, kmhs(1.6)]]), brakeLag: 0.6, // [推]
+    resist: [1.2, 0.022, 0.0], aero: 0.0036, // [推]
+    note: "質量・出力・起動加速度は公表値、減速度と走行抵抗は推定値です。",
   },
   ec115: {
     name: "115 系 1000 番台", line: "上越線・信越線（在来線）", gauge: "narrow", sound: "dc",
@@ -120,6 +167,15 @@ export function pairUnits(def, want, d) {
   if (d.variant) return { ...want, units: def.unitsOf[d.variant] };
   return { ...want, variant: Object.keys(def.unitsOf).find((k) => def.unitsOf[k] === want.units) };
 }
+
+/** 列車の呼び名。名前のない列車は形式名で呼ぶ */
+export function callName({ service, def }) {
+  if (!service) return def.name;
+  return def.prefix && !service.startsWith(def.prefix) ? def.prefix + service : service;
+}
+
+/** 使用車両: 形式と両数 */
+export const stockName = (t) => `${t.def.name} ${t.units} ${t.def.unitName}`;
 
 /** 軌間が合うか（標準軌はバラストとスラブの両方を走れる） */
 export const fits = (def, kind) => (def.gauge === "narrow") === (kind === "narrow");
