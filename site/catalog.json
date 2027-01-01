@@ -716,6 +716,206 @@
       }
     },
     {
+      "id": "e7",
+      "name": "E7 系新幹線",
+      "subtitle": "JR 東日本・F 編成（12 両）",
+      "kind": "新幹線",
+      "description": "上越・北陸新幹線の E7 系、12 両編成（全長 302 m、座席 910 席）。先頭形状は、実車の写真からカメラの位置と曲面を同時に解いて求め、計算に使わなかった 3 枚の写真で確かめました。塗り分け・前面窓・前照灯・側面の窓と扉・屋根上の機器も写真で測っています。普通車・グリーン車・グランクラスの客室、運転台、台車つき。室内の寸法と、台車・床下の細部は推定です。会社のロゴと E7 のエンブレムは入れていません。",
+      "variants": [
+        {
+          "key": "f",
+          "name": "空色・銅色・アイボリーホワイト（F 編成・とき）",
+          "note": "12 両・F29 編成の番号"
+        }
+      ],
+      "views": [
+        {
+          "name": "斜め前",
+          "orbit": "60deg 81deg 25m",
+          "target": "145m 1.9m 0m",
+          "fov": "36deg"
+        },
+        {
+          "name": "先頭部",
+          "orbit": "50deg 78deg 10m",
+          "target": "148.3m 1.6m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "新潟方の先頭部",
+          "orbit": "-130deg 78deg 10m",
+          "target": "-148.3m 1.6m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "正面",
+          "orbit": "90deg 84deg 24m",
+          "target": "147m 2.1m 0m",
+          "fov": "20deg"
+        },
+        {
+          "name": "真横から見た先頭部",
+          "orbit": "0deg 88deg 15m",
+          "target": "146m 1.9m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "編成全体",
+          "orbit": "0deg 84deg 322m",
+          "target": "0m 2m 0m",
+          "fov": "50deg"
+        },
+        {
+          "name": "1 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "138m 2.1m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "2 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "112.5m 2.1m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "3 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "87.5m 2.1m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "4 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "62.5m 2.1m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "5 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "37.5m 2.1m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "6 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "12.5m 2.1m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "7 号車（車いす対応席のある車両）",
+          "orbit": "0deg 88deg 30m",
+          "target": "-12.5m 2.1m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "8 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "-37.5m 2.1m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "9 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "-62.5m 2.1m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "10 号車",
+          "orbit": "0deg 88deg 30m",
+          "target": "-87.5m 2.1m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "11 号車（グリーン車）",
+          "orbit": "0deg 88deg 30m",
+          "target": "-112.5m 2.1m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "12 号車（グランクラス）",
+          "orbit": "0deg 88deg 30m",
+          "target": "-138m 2.1m 0m",
+          "fov": "45deg"
+        },
+        {
+          "name": "前照灯",
+          "orbit": "56deg 80deg 3.6m",
+          "target": "148.75m 1.7m -1m",
+          "fov": "38deg"
+        },
+        {
+          "name": "前面窓",
+          "orbit": "72deg 74deg 6m",
+          "target": "146.7m 2.8m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "鼻先を上から",
+          "orbit": "58deg 52deg 9m",
+          "target": "147.4m 1.8m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "排障器",
+          "orbit": "56deg 90deg 5.5m",
+          "target": "150.2m 0.55m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "パンタグラフ",
+          "orbit": "146deg 66deg 9m",
+          "target": "81.6m 4.0m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "屋根",
+          "orbit": "30deg 48deg 26m",
+          "target": "72m 3.4m 0m",
+          "fov": "40deg"
+        },
+        {
+          "name": "車両の間",
+          "orbit": "0deg 86deg 8m",
+          "target": "100m 2.3m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "屋根のケーブル",
+          "orbit": "128deg 60deg 10m",
+          "target": "50m 3.6m 0m",
+          "fov": "38deg"
+        },
+        {
+          "name": "普通車の客室",
+          "orbit": "90deg 83deg 3m",
+          "target": "119.9m 2.48m -0.1m",
+          "fov": "72deg",
+          "interior": true
+        },
+        {
+          "name": "グリーン車の客室",
+          "orbit": "90deg 83deg 3m",
+          "target": "-103.9m 2.38m 0m",
+          "fov": "72deg",
+          "interior": true
+        },
+        {
+          "name": "グランクラスの客室",
+          "orbit": "90deg 83deg 3m",
+          "target": "-135m 2.38m -0.3m",
+          "fov": "72deg",
+          "interior": true
+        },
+        {
+          "name": "運転台",
+          "orbit": "-90deg 76deg 2m",
+          "target": "146.3m 2.46m 0m",
+          "fov": "78deg",
+          "interior": true
+        }
+      ]
+    },
+    {
       "id": "ec115",
       "name": "115 系電車 1000 番台「新潟色」",
       "subtitle": "JR 東日本 新潟車両センター N 編成・3 両",

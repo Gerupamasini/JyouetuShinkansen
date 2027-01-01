@@ -8,8 +8,8 @@ import * as THREE from "three";
 // 115 系（EC115_）は、点いた灯と消えた灯の材質が別々にある
 const HEAD = /^(Headlight_(On|Off)|EC115_lamp(_off)?|(?!EC115_)\w+_lens)$/, TAIL = /^(TailLight_(On|Off)|EC115_tail_(lit|lens)|\w+_tail)$/;
 const REFLECTOR = /^EC115_reflector(_off)?$/;
-// 前照灯に合わせて光る、灯室の壁とレンズの縁
-const GLOW = /^\w+_(lens_rim|lamp_house)$/;
+// 前照灯に合わせて光る、灯室の壁とレンズの縁、奥のレンズ、反射鏡の皿
+const GLOW = /^\w+_(lens_rim|lens_ball|lamp_house|lamp_dish)$/;
 const kindOf = (n) => (HEAD.test(n) ? "head" : TAIL.test(n) ? "tail" : REFLECTOR.test(n) ? "reflector" : GLOW.test(n) ? `glow-${n}` : "");
 
 const WARM = [1, 0.82, 0.55], RED = [1, 0.06, 0.03];

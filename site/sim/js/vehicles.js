@@ -68,6 +68,32 @@ export const VEHICLES = {
     resist: [1.2, 0.022, 0.0], aero: 0.0036, // [推]
     note: "N 編成は 8 両、J 編成は 10 両です。ブレーキと走行抵抗は推定値です。",
   },
+  e7: {
+    name: "E7 系", line: "上越・北陸新幹線", gauge: "standard", sound: "igbt",
+    units: [12], unitName: "両", defaultUnits: 12,
+    // GLB は 1 号車（東京方）が +x。E2 系と同じく、新潟方の先頭（12 号車・グランクラス）を前にする
+    consist: (n) => {
+      const lead = { b: [8.25, -9.25], ends: [13, -13] }, m = { b: [8.75, -8.75], ends: [12.5, -12.5] }, end = 12.5 * n - 12;
+      return {
+        length: 25 * n + 2, // [公] 先頭車 26 m、中間車 25 m
+        cars: [
+          { node: `Car${n}`, c: end, sgn: 1, ...lead },
+          ...Array.from({ length: n - 2 }, (_, i) => ({ node: `Car${n - 1 - i}`, c: 12.5 * (n - 3 - 2 * i), sgn: -1, ...m })),
+          { node: "Car1", c: -end, sgn: -1, ...lead },
+        ],
+      };
+    },
+    eye: [7.95, 2.95, -0.34], eyeRear: null, // [推] 運転席は左寄り
+    seat: [-1.25, 2.4, -1.2], seatCar: 3, wheelR: 0.43, body: 1.69, motorGear: 2.79, // motorGear [推]
+    mass: 540 / 12, // t/両 [公] 編成 540 t
+    maxSpeed: 275, // [公] 上越新幹線での営業最高速度（2023 年から。北陸新幹線では 260）
+    powerNotches: 10, brakeNotches: 7, // [推]
+    startAccel: kmhs(1.6), // [公]
+    power: 12000 / 12, // kW/両 [公] 300 kW × 4 台 × 電動車 10 両
+    brake: curve([[0, kmhs(2.7)], [70, kmhs(2.7)], [275, kmhs(1.15)]]), emergency: curve([[0, kmhs(4.0)], [70, kmhs(4.0)], [275, kmhs(1.7)]]), brakeLag: 0.5, // [推]
+    resist: [1.2, 0.022, 0.0], aero: 0.0033, // [推]
+    note: "12 両編成（10 両が電動車）です。ブレーキと走行抵抗は推定値です。",
+  },
   ec115: {
     name: "115 系 1000 番台", line: "上越線・信越線（在来線）", gauge: "narrow", sound: "dc",
     units: [3, 6], unitName: "両", defaultUnits: 3,

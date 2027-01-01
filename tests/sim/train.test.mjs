@@ -20,7 +20,7 @@ const put = (net, id, edge, s, units, dir = 1) => {
 };
 const run = (t, sec, dt = 0.05, others = []) => { for (let i = 0; i < sec / dt; i++) t.step(dt, others); };
 
-for (const [id, kind, accel] of [["ec115", "narrow", 2.0], ["e4", "slab", 1.65], ["e2", "slab", 1.6]]) {
+for (const [id, kind, accel] of [["ec115", "narrow", 2.0], ["e4", "slab", 1.65], ["e2", "slab", 1.6], ["e7", "slab", 1.6]]) {
   test(`${id}: 起動加速度と最高速度`, () => {
     const { net, e } = straight(60000, kind);
     e.limits = [{ s0: 0, s1: e.length, v: 999 }];
@@ -58,7 +58,7 @@ test("上り勾配では加速が鈍り、ブレーキなしの停車位置か�
 });
 
 test("自動運転は駅の停止位置に 50 cm 以内で止まり、発車する", () => {
-  for (const [id, kind, len] of [["ec115", "narrow", 60], ["e4", "slab", 220], ["e2", "slab", 270]]) {
+  for (const [id, kind, len] of [["ec115", "narrow", 60], ["e4", "slab", 220], ["e2", "slab", 270], ["e7", "slab", 320]]) {
     const { net, e } = straight(14000, kind);
     const st = net.addStation(e, 11000, { len });
     const t = put(net, id, e, 200);
@@ -126,6 +126,27 @@ test("E2 系: 車両の並びが GLB と合い、塗装と両数がそろって�
   near(def.power(10) * 10, 9600, 1e-6);
   assert.deepEqual(pairUnits(def, { variant: "n", units: 10 }, { variant: "n" }), { variant: "n", units: 8 });
   assert.deepEqual(pairUnits(def, { variant: "n", units: 10 }, { units: 10 }), { variant: "j", units: 10 });
+});
+
+test("E7 系: 12 両の並びと台車の位置が GLB と合い、前照灯と尾灯の材質がそろっている", () => {
+  const def = VEHICLES.e7, { cars, length } = def.consist(12);
+  assert.equal(cars.length, 12);
+  near(length, 302, 1e-6);
+  near(cars[0].c + 13, length / 2, 1e-6);
+  near(def.power * 12, 12000, 1e-6);
+  const span = (q) => q.ends.map((e) => q.c + q.sgn * e).sort((x, y) => x - y);
+  for (let i = 1; i < 12; i++) near(span(cars[i - 1])[0], span(cars[i])[1], 1e-6, `${13 - i} 号車と ${12 - i} 号車の間`);
+  for (const lod of ["", "_lod1"]) {
+    const buf = readFileSync(new URL(`../../models/e7/game/e7_f${lod}.glb`, import.meta.url));
+    const { nodes, materials } = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString("utf8"));
+    for (const q of cars) {
+      const k = nodes.find((x) => new RegExp(`^${q.node}_E\\d`).test(x.name));
+      assert.ok(k, `e7_f${lod} に ${q.node} が無い`);
+      near(k.translation?.[0] || 0, -q.c, 0.002, k.name); // GLB とは前後が逆
+      assert.equal(k.rotation ? 1 : -1, q.sgn, k.name);
+    }
+    for (const n of ["E7_lens", "E7_tail"]) assert.ok(materials.some((m) => m.name === n), `e7_f${lod} に ${n} が無い`);
+  }
 });
 
 test("115 系: 車両の並びが GLB と合い、灯の材質がそろっている", () => {
