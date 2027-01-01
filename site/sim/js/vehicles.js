@@ -101,7 +101,7 @@ export const VEHICLES = {
     },
     eye: [7.9, 2.86, 0], eyeRear: null, seat: [-1.8, 2.42, -1.2], seatCar: 3, wheelR: 0.43, body: 1.69, motorGear: 3.04,
     mass: 44.2, // t/両 [公] N 編成 352.1 t / 8 両、J 編成は 1000 番台の 442.8 t / 10 両
-    maxSpeed: 240, // [公] 上越新幹線での営業最高速度（東北新幹線では 275）
+    maxSpeed: 240, // [公] 上越新幹線での営業最高速度（東北新幹線では 275。北陸新幹線の 260 は routes.js）
     powerNotches: 10, brakeNotches: 7, // [推]
     startAccel: kmhs(1.6), // [公]
     power: (n) => (300 * 4 * (n - 2)) / n, // kW/両 [公] 300 kW × 4 台。両端のほかは電動車（N 7,200 kW、J 9,600 kW）

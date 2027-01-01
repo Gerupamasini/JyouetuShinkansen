@@ -57,6 +57,7 @@ test("駅の順と距離が、時刻表の実キロと合う", () => {
   assert.deepEqual(list.map((q) => q.name), Object.keys(KM));
   const u0 = list[0].u;
   for (const q of list) near((q.u - u0) / 1000, KM[q.name], 0.25, q.name);
+  for (const st of net.stations.values()) assert.equal(along(trace(through(net, net.edges.get(st.edge))), stations(net)).filter((q) => q.u !== null).length, 19, `${st.name} ${st.edge} の地図の経路`);
   assert.ok(!line.loop && line.tun.length >= 35, `トンネル ${line.tun.length}`);
   // 軽井沢は標高約 940 m。高崎は 100 m ほど、日本海側の糸魚川は 20 m ほど
   const y = Object.fromEntries(list.map((q) => [q.name, q.y]));

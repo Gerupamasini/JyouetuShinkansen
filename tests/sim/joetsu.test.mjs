@@ -204,7 +204,7 @@ test("防音壁: 高架の外側はすべて種類が決まっていて、測定
 
 test("高架橋の組み立てに使う部品が、詳細版と軽量版の両方にある", () => {
   const src = readFileSync(new URL("site/sim/js/viaduct.js", root), "utf8"), want = new Set(["ColumnJacket", "Column", "GerberA", "GerberB"]);
-  for (const m of src.matchAll(/\bP\.([A-Z]\w+)|(?:put|stack)\("(\w+)"/g)) want.add(m[1] || m[2]);
+  for (const m of src.matchAll(/\bP\.([A-Z]\w+)|(?:put|stack|strut)\("(\w+)"/g)) want.add(m[1] || m[2]);
   for (const k of ["Box", "Rib", "Wall", "Head", "Tee"]) for (const s of ["Outer", "Inner"]) want.add(k + s);
   for (const k of "lwhack") want.add(`Fence_${k}`);
   for (const lod of ["", "_lod1"]) {

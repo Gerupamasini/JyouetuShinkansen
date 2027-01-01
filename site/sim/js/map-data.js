@@ -57,19 +57,27 @@ function onward(net, e, dir) {
   return { edge: n, dir: n.a === node.id && n.aSide === side ? 1 : -1 };
 }
 
-/** 駅の構内などの線路 edge から近い、複線の本線。なければ null */
+/** 駅の構内などの線路 edge に沿った、複線の本線を通る経路。別の本線が分かれる駅では、いちばん長いもの。なければ null */
 function mainNear(net, edge, reach = 3000) {
-  const seen = new Set([edge]), todo = [[edge, 1, 0], [edge, -1, 0]];
+  const seen = new Set([edge]), todo = [[edge, 1, 0], [edge, -1, 0]], on = new Set(), q = shape(edge);
+  let best = null;
   while (todo.length) {
     const [e, dir, far] = todo.shift(), node = net.nodes.get(dir > 0 ? e.b : e.a), side = -(dir > 0 ? e.bSide : e.aSide);
     for (const n of net.at(node, side)) {
-      if (n.pair && n.length > 1000) return n;
+      if (n.pair && n.length > 1000) {
+        if (on.has(n)) continue;
+        const c = walkThrough(net, n), t = trace(c);
+        for (const o of c.items) on.add(o.edge);
+        // 本線の下をくぐる支線などは、近くても高さが違う
+        if (!(best?.length > c.length) && q.x.every((x, i) => ((p) => p.d < 60 && Math.abs(pointAt(t, p.u).y - q.y[i]) < 4)(project(t, x, q.z[i])))) best = c;
+        continue;
+      }
       if (seen.has(n) || far > reach) continue;
       seen.add(n);
       todo.push([n, n.a === node.id && n.aSide === side ? 1 : -1, far + n.length]);
     }
   }
-  return null;
+  return best;
 }
 
 /**
@@ -77,13 +85,7 @@ function mainNear(net, edge, reach = 3000) {
  * 向きは、線路の向き（路線データでは起点 → 終点）に多く合うほうにそろえる
  */
 export function through(net, edge) {
-  const m = edge.pair ? null : mainNear(net, edge);
-  if (m) {
-    const c = walkThrough(net, m), t = trace(c), q = shape(edge);
-    // 本線の下をくぐる支線などは、近くても高さが違う
-    if (q.x.every((x, i) => ((p) => p.d < 60 && Math.abs(pointAt(t, p.u).y - q.y[i]) < 4)(project(t, x, q.z[i])))) return c;
-  }
-  return walkThrough(net, edge);
+  return (!edge.pair && mainNear(net, edge)) || walkThrough(net, edge);
 }
 
 function walkThrough(net, edge) {
