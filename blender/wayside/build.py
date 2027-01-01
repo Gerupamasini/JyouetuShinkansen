@@ -105,6 +105,7 @@ def viaduct(root, k, put):
     root["beam_y"], root["beam_h"], root["pier_pitch"], root["cap_mid"], root["lap"] = B["y"], B["h"], P["pitch"], P["cap_mid"], B["lap"]
     root["tie"], root["ibeam_y"], root["wall_y"], root["head_h"], root["tee_h"] = P["tie"][1], S.IBEAM["y"], W["y"], W["head_h"], W["tee_h"]
     root["fence_in"], root["fence_top"], root["fence_low"], root["curb"], root["fence_raised"] = F["inner"], F["high"], F["low"], D["curb"], F["top"]
+    root["pylon_y"], root["truss_h"], root["truss_y"] = S.PYLON["y"], S.MEMBER["h"], S.MEMBER["y"]
     M, H, PY = S.MODULE, 9.0, S.PAIR / 2
     walls = {0: (("Fence_h",), ("Fence_w", "Fence_c")), 1: (("Fence_l",), ("Fence_w", "Fence_a")), 2: (("Fence_w",), ("Fence_h", "Fence_k"))}
 
@@ -174,6 +175,11 @@ def viaduct(root, k, put):
     at("TieBeam", 90, 1, -H + 3, y=0)
     at("TieCross", 95, 1, -H + 3)
     at("Seat", 97, 1, -H + 2)
+    for i in range(4):
+        put(k["Pylon"], (102, 0, -i * S.UNIT))
+    put(k["PylonTop"], (102, 0, 0))
+    put(k["Cable"], (104, 1, 0), 0, (6, 1, 1))
+    put(k["Member"], (104, -1, 0), 0, (6, 1, 1))
 
 
 def stats(root):

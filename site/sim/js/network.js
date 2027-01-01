@@ -178,7 +178,7 @@ export class Network {
    * structure: "auto" / 種類 / [[s0, s1, 種類, 架線柱なし], ...]（ground.js の structures）、speed: 線路の最高速度 (km/h。省略すると種類ごとの値)
    * zones: [[s0, s1, 速度], ...] 区間ごとの最高速度
    * deck: [[s, 左, 右], ...] 高架橋の床版の、線路の中心から左右の端まで（-1 は防音壁のある端）。点の間は直線でつなぐ
-   * spans: [[s0, s1, [橋脚の位置, ...], 形式, 橋の名前], ...] 川や谷を渡る、径間の長い桁の区間。形式は beam PC・RC の桁 / box 箱桁 / var 高さの変わる箱桁 / arch 逆ランガーアーチ（viaduct.js）
+   * spans: [[s0, s1, [橋脚の位置, ...], 形式, 橋の名前, 塔の高さ], ...] 川や谷を渡る、径間の長い桁の区間。形式は beam PC・RC の桁 / box 箱桁 / var 高さの変わる箱桁 / arch 逆ランガーアーチ / stay 斜張橋・エクストラドーズド橋 / truss 下路トラス（viaduct.js）
    * walls: 防音壁。複線は外側の [[s0, s1, 種類], ...]、相手のない線路は [左の一覧, 右の一覧]（種類は wallAt）
    * snow: 散水で雪を消す設備がある
    * sup: [[s, 種類], ...] 電線の支持点（track-view.js の _supports）

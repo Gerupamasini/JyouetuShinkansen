@@ -156,7 +156,7 @@ export class World {
     if (!def || !edge) return "線路の上に置いてください";
     if (!fits(def, edge.kind)) return `${def.name}は${def.gauge === "narrow" ? "在来線（狭軌）" : "新幹線（標準軌）"}の線路にだけ置けます`;
     const units = def.unitsOf?.[d.variant] ?? (def.units.includes(d.units) ? d.units : def.defaultUnits);
-    const t = new Train(this.net, def, { model: d.model, variant: d.variant, units, edge, s: d.s, dir: d.dir || 1, shuttle: Boolean(d.shuttle), service: d.service, pass: d.pass });
+    const t = new Train(this.net, def, { model: d.model, variant: d.variant, units, edge, s: d.s, dir: d.dir || 1, shuttle: Boolean(d.shuttle), service: d.service, pass: d.pass, turns: d.turns });
     t.signals = this.signals;
     if (!t.fitsTrack()) return "線路の長さが足りません";
     if (this.trains.some((o) => t.route.items.some((q) => overlap(t.occupied(q.edge), o.occupied(q.edge))))) return "ほかの列車と重なります";

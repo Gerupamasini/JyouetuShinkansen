@@ -87,7 +87,7 @@ export class Route {
 let seq = 1;
 
 export class Train {
-  constructor(net, def, { id, model, variant, units, edge, s, dir = 1, shuttle = false, service = "", pass = [] }) {
+  constructor(net, def, { id, model, variant, units, edge, s, dir = 1, shuttle = false, service = "", pass = [], turns = [] }) {
     Object.assign(this, { net, def, model, variant, units });
     this.id = id || `t${seq++}`;
     this._form(units);
@@ -103,6 +103,7 @@ export class Train {
     this.shuttle = shuttle; // 自動運転のとき、行き止まりで折り返す
     this.service = service; // 列車の名前
     this.pass = pass; // 停まらない駅の名前
+    this.turns = turns; // 線路の途中で折り返す駅の名前（この列車の終点）
     this.signals = null; // 信号（signals.js）。world.js が入れる
     this.guard = true; // 保安装置
     this.guardBrake = false;
@@ -215,6 +216,7 @@ export class Train {
     this.cab = -this.cab;
     this.reverser = 1;
     this.skip = null;
+    this.signals?.cancel(this);
     return true;
   }
 
@@ -261,7 +263,9 @@ export class Train {
       if (this.signals && others.length) { // 表示のために先を見るだけのとき（others なし）は、進路を開かない
         const l = this.net.signalsOn(edge);
         if (l.length) {
-          const held = l.filter((g) => g.dir === dir && (g.s - s) * dir > 0).sort((a, b) => (a.s - b.s) * dir)
+          // 見通しより先の信号と、折り返す駅より先の信号は、開かない
+          const last = Math.min(dist, ...out.stations.filter((q) => this.turnsAt(q.st.name) && this._ends(q.st, q.visit) && (q.visit !== this.skip || this.turning)).map((q) => q.d));
+          const held = l.filter((g) => g.dir === dir && (g.s - s) * dir > 0 && at + (g.s - s) * dir < last).sort((a, b) => (a.s - b.s) * dir)
             .find((g) => !(out.train && out.train.d < at + (g.s - s) * dir) && !this.signals.ask(this.net, others, this, g));
           if (held) {
             const p = at + (held.s - s) * dir;
@@ -301,6 +305,16 @@ export class Train {
   /** 駅 name に停まる列車か */
   stopsAt(name) {
     return !this.pass.includes(name);
+  }
+
+  /** 駅 name で折り返す列車か */
+  turnsAt(name) {
+    return this.turns.includes(name);
+  }
+
+  /** 駅 st（visit: 着いたときの向き）が終点か。turn の向きに着いた列車はすべて、back の向きに着いた列車は turns にその駅のあるものだけが折り返す */
+  _ends(st, visit) {
+    return visit === `${st.id}:${st.turn}` || (this.turnsAt(st.name) && visit === `${st.id}:${st.back}`);
   }
 
   /** 線路 e のうち、この列車がいる範囲 [[s0, s1]]。u・half を渡すと、そこにいるとした範囲 */
@@ -522,7 +536,7 @@ export class Train {
     this.events.push({ type: "arrive", station: s.st, error: s.d });
     this.doors = this.cab * this.reverser;
     this.skip = s.visit;
-    this.turning = Boolean(this.shuttle && s.visit === `${s.st.id}:${s.st.turn}`); // 終点（turn の向きに着いた列車）: 扉を閉めたら折り返す
+    this.turning = this.shuttle && this._ends(s.st, s.visit); // 終点: 扉を閉めたら折り返す
     this.dwell = this.turning ? 60 : 20;
   }
 
@@ -534,7 +548,7 @@ export class Train {
     this.power = 0;
     this.brake = this.auto ? 0 : 4;
     this.skip = `${st.id}:${dir}`;
-    this.turning = Boolean(this.shuttle && this.skip === `${st.id}:${st.turn}`);
+    this.turning = this.shuttle && this._ends(st, this.skip);
     this.dwell = this.auto ? 15 : 0;
     this.doors = stop ? this.heading : 0;
     this.events.length = 0;
@@ -585,7 +599,7 @@ export class Train {
 
   toJSON() {
     const l = this.route.locate(this.u);
-    return { model: this.model, variant: this.variant, units: this.units, edge: l.edge.id, s: Number(l.s.toFixed(3)), dir: l.dir, cab: this.cab, auto: this.auto, ...(this.shuttle && { shuttle: true }), ...(this.service && { service: this.service }), ...(this.pass.length && { pass: this.pass }) };
+    return { model: this.model, variant: this.variant, units: this.units, edge: l.edge.id, s: Number(l.s.toFixed(3)), dir: l.dir, cab: this.cab, auto: this.auto, ...(this.shuttle && { shuttle: true }), ...(this.service && { service: this.service }), ...(this.pass.length && { pass: this.pass }), ...(this.turns.length && { turns: this.turns }) };
   }
 }
 

@@ -1,4 +1,4 @@
-// 高架橋の組み立て: 構造の種類（標準ラーメン・桁・箱桁・逆ランガーアーチ）と、橋脚・防音壁・消雪設備
+// 高架橋の組み立て: 構造の種類（標準ラーメン・桁・箱桁・逆ランガーアーチ・斜張橋・トラス）と、橋脚・防音壁・消雪設備
 //
 // 部品は blender/wayside/viaduct.py。左半分だけの形なので、右は裏返して（turn）使う。
 import { ARCH, bridges, topOf } from "./bridge.js";
@@ -10,6 +10,7 @@ import { wallAt } from "./network.js";
 const M = 2.5; // 部品 1 つの長さ
 const GAP = 0.16; // 支承の高さ
 const TIE = { from: 12, step: 6.5 }; // 中層梁を入れる高さと、その間隔 [推]
+const WIDE = 3.75; // 塔の立つ橋脚の幅の倍率
 const JACKET = 0.3; // 柱を鋼板で巻いた高架橋の割合 [推]
 
 const mod4 = (k) => ((k % 4) + 4) % 4;
@@ -53,6 +54,15 @@ export function buildViaduct(b, kit, ground, { e, q, a, c, lod, wide, columns, b
   const half = (s, side) => {
     const w = wide(s, side);
     return w < 0 ? ["Outer", 1] : w <= 2.6 ? ["Inner", w / 2.15] : ["Outer", w / X.edge];
+  };
+  /** 床版の上面の点（y 上、z 右） */
+  const point = (s, y, z, f = get(s)) => [0, 1, 2].map((j) => f[j] + f[6 + j] * y + f[9 + j] * z);
+  /** 長さ 1 の部品を、2 点 A・B の間に渡す */
+  const strut = (name, A, B, o) => {
+    const d = B.map((v, j) => v - A[j]), L = Math.hypot(...d), [x, y, z] = d.map((v) => v / L);
+    if (L < 0.05) return;
+    const r = Math.abs(y) > 0.99 ? [0, 0, 1] : [-z / Math.hypot(x, z), 0, x / Math.hypot(x, z)]; // 右（水平）
+    b.put(P[name], frameMatrix([...A, x, y, z, r[1] * z - r[2] * y, r[2] * x - r[0] * z, r[0] * y - r[1] * x, ...r], b.origin, 0, 0, 0, { ...o, sx: L }), true);
   };
   const wall = (f, s, x, y0, h, { sx = 1, sz = 1 } = {}) => {
     for (const side of [-1, 1]) {
@@ -153,6 +163,49 @@ export function buildViaduct(b, kit, ground, { e, q, a, c, lod, wide, columns, b
     }
   });
 
+  // ---- 塔と斜材、トラス。線路の外側だけに付ける ----
+  /** 斜張橋（塔 1 本なら支間の端近くまで吊る）・エクストラドーズド橋 */
+  const stays = (o, side) => {
+    const z = side * (X.edge + X.pylon_y), at = o.at, N = at.length - 1, L = at.slice(1).map((v, i) => v - at[i]);
+    for (let i = 1; i < N; i++) {
+      const s = at[i], f = upright(get(s).slice());
+      if (s >= a && s < c) {
+        stack("Pylon", f, 0, o.tower, z, o.tower + X.slab + o.depth(s) + GAP + X.head_h + 1, {});
+        put("PylonTop", f, 0, o.tower, z);
+      }
+      for (const d of [-1, 1]) {
+        const reach = N === 2 ? L[d < 0 ? 0 : 1] * 0.94 : Math.min(Math.max(L[i - 1], L[i]) * 0.44, L[d < 0 ? i - 1 : i] * 0.9);
+        const n = Math.max(5, Math.round(reach / (N === 2 ? 8 : 5)));
+        for (let k = 0; k < n; k += lod === 2 ? 2 : 1) {
+          const t = k / (n - 1), u = s + d * reach * (0.18 + 0.82 * t);
+          if (u >= a && u < c) strut("Cable", point(s, o.tower * (0.5 + 0.46 * t), z, f), point(u, 0.1, side * (X.edge + 0.3)));
+        }
+      }
+    }
+  };
+  /** 曲弦でない連続トラス: 斜材をジグザグに、格点ごとに垂直材を入れる */
+  const truss = (o, side) => {
+    const z = side * (X.edge + X.truss_y), H = X.truss_h, low = -0.7, node = [o.at[0]];
+    for (let i = 1; i < o.at.length; i++) {
+      const l = o.at[i] - o.at[i - 1], n = 2 * Math.max(1, Math.round(l / 22));
+      for (let j = 1; j <= n; j++) node.push(o.at[i - 1] + (l * j) / n);
+    }
+    const N = node.length - 1, bottom = (i) => point(node[i], low, z), top = (i) => point(node[i], H, z), middle = (i) => point(node[i], H, (-side * 4.3) / 2);
+    for (let i = 0; i <= N; i++) {
+      if (node[i] < a || node[i] >= c) continue;
+      if (i < N) {
+        strut("Member", bottom(i), bottom(i + 1), { sy: 1.5 });
+        if (i % 2) strut("Member", top(i), bottom(i + 1));
+        else strut("Member", bottom(i), top(i + 1));
+        if (i && i < N - 1) strut("Member", top(i), top(i + 1), { sy: 1.3 });
+      }
+      if (!i || i === N) continue;
+      strut("Member", bottom(i), top(i), { sy: 0.6, sz: 0.6 });
+      strut("Member", top(i), middle(i), { sz: 0.8 });
+      if (lod < 2 && i < N - 1) strut("Member", i % 2 ? top(i) : middle(i), i % 2 ? middle(i + 1) : top(i + 1), { sy: 0.5, sz: 0.5 });
+    }
+  };
+
   // ---- 桁の橋脚 ----
   for (const p of B.piers) {
     if (p.s < a || p.s >= c || p.s < q.s0 + 0.5 || p.s > q.s1 - 0.5) continue;
@@ -160,14 +213,14 @@ export function buildViaduct(b, kit, ground, { e, q, a, c, lod, wide, columns, b
     for (const side of [-1, 1]) {
       const turn = side > 0, [part, sz] = half(p.s, side);
       if (sz < 0.02) continue;
-      put(head + part, f, 0, -top, 0, { turn, sz });
+      put(head + part, f, 0, -top, 0, { turn, sz: p.wide && part === "Outer" ? WIDE * 0.84 : sz });
       if (lod === 2) continue;
       if (p.tee) put("Bearing", f, 0, -top, side * X.ibeam_y, {});
       else if (part === "Outer") put("Bearing", f, 0, -top, side * 0.5, {});
       if (top > X.beam_h + 0.3) for (const g of p.open) put("Seat", f, g * 0.7, -top, 0, { turn, sy: top - X.beam_h, sz: part === "Outer" ? 1.95 : 2.15 * sz });
     }
     const h = depthTo(f, 0) - top - hh;
-    if (h > 0.2) wall(f, p.s, 0, -top - hh, h + 1.5);
+    if (h > 0.2) wall(f, p.s, 0, -top - hh, h + 1.5, { sz: p.wide ? WIDE : 1 });
   }
   for (const o of B.list) {
     if (lod < 2 && o.form === "beam") {
@@ -184,6 +237,7 @@ export function buildViaduct(b, kit, ground, { e, q, a, c, lod, wide, columns, b
         }
       }
     }
+    if (o.form === "stay" || o.form === "truss") for (const side of [-1, 1]) if (wide((o.s0 + o.s1) / 2, side) < 0) (o.form === "stay" ? stays : truss)(o, side);
     if (o.form !== "arch") continue;
     // アーチの骨と補剛桁をつなぐ鉛直材、起拱点のかたまり
     const r = arch(o, ground, get), n = Math.round((r.b - r.a) / ARCH.step);

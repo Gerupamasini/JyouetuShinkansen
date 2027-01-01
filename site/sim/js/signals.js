@@ -1,8 +1,8 @@
 // 信号と進路（描画に依存しない）
 //
 // 実物の配置ではなく、自動運転の列車どうしが行き違えなくなったり、同じホームに入ろうとしたりしないためのもの。路線データ（net.signals）が持つ。
-//   signal = {id, edge, s, dir, routes: [{stop, clear: [[線路, 始め, 終わり], ...], set: [[節点, 側, 線路], ...]}, ...]}
-// 列車が信号に近づくと、routes を上から見て、停車・通過が合い（stop: 停まる駅。なければどの列車も使える）、clear の範囲にほかの列車も
+//   signal = {id, edge, s, dir, routes: [{stop, turn, clear: [[線路, 始め, 終わり], ...], set: [[節点, 側, 線路], ...]}, ...]}
+// 列車が信号に近づくと、routes を上から見て、停車・通過が合い（stop: 停まる駅。なければどの列車も使える。turn: その駅で折り返す列車だけ）、clear の範囲にほかの列車も
 // ほかの進路もないものを開く。開くと set のとおりに分岐器を切り替え、列車が着くか、通り抜けるまで、その範囲をほかの列車に渡さない。
 
 const hit = (a, b) => a.some(([e, s0, s1]) => b.some(([f, t0, t1]) => e === f && s0 < t1 && s1 > t0));
@@ -21,6 +21,7 @@ export class Signals {
     if (mine.some((q) => q.signal === g)) return true;
     for (const r of g.routes) {
       if (r.stop ? !t.stopsAt(r.stop) : g.routes.some((q) => q.stop && t.stopsAt(q.stop))) continue;
+      if (r.turn ? !t.turnsAt(r.stop) : r.stop && g.routes.some((q) => q.turn) && t.turnsAt(r.stop)) continue;
       if (this._busy(trains, t, r)) continue;
       if (r.set.some(([n, side, e]) => String(net.nodes.get(n).sw[side]) !== e && this._over(net, trains, n, side))) continue;
       let turned = false;
@@ -79,6 +80,11 @@ export class Signals {
       if (rest.length) this.open.set(t, rest);
       else this.open.delete(t);
     }
+  }
+
+  /** 列車 t のために開いた進路を閉じる（向きを変えたとき） */
+  cancel(t) {
+    this.open.delete(t);
   }
 
   clear() {

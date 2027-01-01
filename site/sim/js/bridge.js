@@ -7,11 +7,13 @@ export const ARCH = { girder: 3.4, rib: 1.3, crown: 0.5, step: 14, min: 18, max:
 
 /**
  * 桁の高さ (m)。径間 at（橋脚の位置と両端）と形式から決める [推]
- *   beam 支間の 1/16、box 1/17、var 橋脚の上で 1/16・中央で 1/32（放物線）、arch 補剛桁の一定の高さ
+ *   beam 支間の 1/16、box 1/17、var 橋脚の上で 1/16・中央で 1/32（放物線）、arch 補剛桁の一定の高さ、stay（斜材で吊る桁）1/42、truss 床組の一定の高さ
  */
 export function girderDepth(form, at) {
   const L = at.slice(1).map((v, i) => v - at[i]), max = Math.max(...L);
   if (form === "arch") return () => ARCH.girder;
+  if (form === "stay") return () => clamp(max / 42, 2.2, 3.6);
+  if (form === "truss") return () => 1.6;
   if (form === "beam") return () => clamp(max / 16, 1.5, 2.4);
   if (form !== "var") return () => clamp(max / 17, 1.8, 4.2);
   const low = clamp(max / 32, 2.2, 3.6);
@@ -25,18 +27,18 @@ export function girderDepth(form, at) {
   };
 }
 
-/** 線路 e の長い径間の橋 {list: [{s0, s1, form, at, depth}], piers: [{s, depth, tee, open: [ラーメンが続く側]}]} */
+/** 線路 e の長い径間の橋 {list: [{s0, s1, form, at, depth, tower: 塔の高さ}], piers: [{s, depth, tee, wide: 塔の立つ幅の広い橋脚, open: [ラーメンが続く側]}]} */
 export function bridges(e) {
   if (e._br?.rev === e.rev) return e._br;
-  const list = (e.spans || []).map(([s0, s1, l, form = "box"]) => {
+  const list = (e.spans || []).map(([s0, s1, l, form = "box", , tower = 0]) => {
     const at = [s0, ...l.filter((v) => v > s0 + 1 && v < s1 - 1), s1];
-    return { s0, s1, form, at, depth: girderDepth(form, at) };
+    return { s0, s1, form, at, tower, depth: girderDepth(form, at) };
   });
   const piers = [];
   for (const q of list) for (const s of q.at) {
     const d = q.depth(s), o = piers.find((p) => Math.abs(p.s - s) < 1.5); // 隣り合う橋は、端の橋脚を共用する
     if (o) (o.depth = Math.max(o.depth, d)), (o.tee &&= q.form === "beam");
-    else piers.push({ s, depth: d, tee: q.form === "beam" });
+    else piers.push({ s, depth: d, tee: q.form === "beam", wide: q.form === "stay" && s !== q.s0 && s !== q.s1 });
   }
   for (const p of piers) p.open = [-1, 1].filter((d) => !list.some((q) => p.s + d * 2 > q.s0 && p.s + d * 2 < q.s1));
   return (e._br = { rev: e.rev, list, piers });

@@ -5,6 +5,8 @@
   桁（PC・RC）    IBeam・Diaphragm と、張り出しのある橋脚 Tee
   箱桁            Box・Wall・Head。桁の高さを径間に合わせて伸ばす（橋脚の上で高い変断面もこの部品で作る）
   逆ランガーアーチ  箱桁の下に、アーチの骨 Rib と鉛直材（Wall を細くしたもの）
+  斜張橋など      箱桁の両脇に、塔 Pylon（頭は PylonTop）と斜材 Cable
+  下路トラス      箱桁（床）の両脇と上に、部材 Member を組む
 防音壁: Fence_l 低い直壁、Fence_w 直壁、Fence_h 逆 L 型。重ねるもの: _a 吸音板、_c 透明板の嵩上げ、_k 不透明の板の嵩上げ
 """
 import math
@@ -278,6 +280,32 @@ def rib_inner(name, coll, m, lod=0):
     return bl.join([sweep.strip(name, coll, [(0, .5), (IN, .5)], M, m["concrete"], tile=2.0), sweep.strip(name + "_low", coll, [(IN, -.5), (0, -.5)], M, m["concrete"], tile=2.0)], name)
 
 
+def pylon(name, coll, m, lod=0):
+    """斜張橋・エクストラドーズド橋の塔 1 段（上端 z = 0、長さ UNIT）。"""
+    q = S.PYLON
+    a, b, r = q["a"] / 2, q["b"] / 2, 0 if lod else q["r"]
+    p = [(a - r, b), (a, b - r), (a, -b + r), (a - r, -b), (-a + r, -b), (-a, -b + r), (-a, b - r), (-a + r, b)] if r else [(a, b), (a, -b), (-a, -b), (-a, b)]
+    return shaft(name, coll, p, m["concrete"])
+
+
+def pylon_top(name, coll, m, lod=0):
+    q = S.PYLON
+    return box(name, coll, (-q["a"] / 2 - .08, -q["b"] / 2 - .08, -.25), (q["a"] / 2 + .08, q["b"] / 2 + .08, .10), m["concrete"])
+
+
+def cable(name, coll, m, lod=0):
+    """斜材（x = 0〜1）。"""
+    return bl.cyl(name, coll, S.CABLE, 1.0, (.5, 0, 0), "X", 4 if lod else 8, m["jacket"])
+
+
+def member(name, coll, m, lod=0):
+    """トラスの部材（x = 0〜1）。軽量版でないものは、上下のフランジと腹板に分ける。"""
+    a = S.MEMBER["a"] / 2
+    if lod:
+        return box(name, coll, (0, -a, -a), (1, a, a), m["jacket"])
+    return bl.join([box(name + k, coll, (0, -y1, z0), (1, y1, z1), m["jacket"]) for k, y1, z0, z1 in (("", a, a - .05, a), ("_w", a - .09, -a + .05, a - .05), ("_b", a, -a, -a + .05))], name)
+
+
 # ---- 防音壁 ----
 
 def fence(name, coll, m, h, hook=False, lod=0):
@@ -359,6 +387,7 @@ def parts(coll, m, lod=0):
         IBeam=mk(ibeam), Diaphragm=mk(diaphragm), BoxOuter=mk(box_outer), BoxInner=mk(box_inner),
         WallOuter=mk(wall_outer), WallInner=mk(wall_inner), HeadOuter=mk(head_outer), HeadInner=mk(head_inner), TeeOuter=mk(tee_outer), TeeInner=mk(tee_inner),
         Seat=mk(seat), Bearing=mk(bearing), RibOuter=mk(rib_outer), RibInner=mk(rib_inner),
+        Pylon=mk(pylon), PylonTop=mk(pylon_top), Cable=mk(cable), Member=mk(member),
         Fence_l=mk(fence, F["low"], False), Fence_w=mk(fence, F["high"], False), Fence_h=mk(fence, F["high"], True),
         Fence_a=mk(absorb), Fence_c=mk(raised, "clear"), Fence_k=mk(raised, "panel"), FencePost=mk(fence_post),
         SnowPipe=mk(snow_pipe), SnowHead=mk(snow_head),
